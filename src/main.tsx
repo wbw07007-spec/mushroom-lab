@@ -41,6 +41,19 @@ const studyNotes = [
     ['Transformations and vectors', '变换与向量'], ['Probability', '概率'], ['Statistics', '统计'],
   ].map(([en, cn], index) => ['ig0580-' + String(index + 1).padStart(2, '0') + '.pdf', en, cn] as const) },
 ] as const
+
+const homeworkSolutions = [
+  { course: '9709 · P1', files: [
+    ['p1-01-quadratics.pdf', 'Chapter 1 · Quadratics', '第 1 章 · 二次式'],
+    ['p1-02-functions.pdf', 'Chapter 2 · Functions', '第 2 章 · 函数'],
+    ['p1-03-coordinate-geometry.pdf', 'Chapter 3 · Coordinate Geometry', '第 3 章 · 坐标几何'],
+    ['p1-09-integration.pdf', 'Chapter 9 · Integration · Selected questions', '第 9 章 · 积分 · 选题详解'],
+  ] },
+  { course: '9709 · P3', files: [
+    ['p3-08-further-calculus.pdf', 'Chapter 8 · Further Calculus', '第 8 章 · 进阶微积分'],
+  ] },
+] as const
+
 function readProgress(): string[] {
   try {
     const data: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '[]')
@@ -128,6 +141,18 @@ function App() {
             <a href={import.meta.env.BASE_URL + 'study-notes/' + filename}>{t(en, cn)} (PDF)</a>
           </li>)}</ul>
         </article>)}
+      </section>
+      <section aria-labelledby="homework-solutions">
+        <h2 id="homework-solutions">{t('Homework Worked Solutions', 'Homework 作业详解')}</h2>
+        <p className="muted">{t('Use the question numbers to follow along with your homework.', '请按题号对照手头的 Homework。')}</p>
+        <div className="cards study-notes homework-solutions">
+          {homeworkSolutions.map(({course, files}) => <article className="card" key={course}>
+            <h3>{course}</h3>
+            <ul>{files.map(([filename, en, cn]) => <li key={filename}>
+              <a href={import.meta.env.BASE_URL + 'homework-solutions/' + filename}>{t(en, cn)} (PDF)</a>
+            </li>)}</ul>
+          </article>)}
+        </div>
       </section>
       <article className="card reading function-notes">
         <p className="eyebrow">9709 / P1 / 1.2</p>
