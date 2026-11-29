@@ -2,14 +2,15 @@ import type { SpaceLine, Vec } from './vector-math.ts'
 import { add, classifyLines, isZero, norm, pointOn, scale, sub } from './vector-math.ts'
 
 type Mark = { id: string; label: string; color: string }
+type VectorMark = Mark & { columnMath?: string }
 
 export type Diagram = {
-  points: (Mark & { at: Vec })[]
-  arrows: (Mark & { from: Vec; to: Vec })[]
-  lines: (Mark & { point: Vec; direction: Vec })[]
+  points: (VectorMark & { at: Vec })[]
+  arrows: (VectorMark & { from: Vec; to: Vec })[]
+  lines: (Mark & { point: Vec; direction: Vec; guideMath?: string })[]
 }
 
-export type Step = { id: string; math: string; en: string; zh: string; highlight: readonly string[] }
+export type Step = { id: string; math: string; presentationMath?: string; en: string; zh: string; highlight: readonly string[] }
 export type Mode = 'points' | 'operations' | 'line' | 'relations'
 export type Operation = 'add' | 'subtract' | 'scale'
 
@@ -22,6 +23,7 @@ export type SceneInput =
 export type SceneResult = {
   diagram: Diagram
   steps: Step[]
+  presentationMath?: string
   equationMath?: string
   resultMath?: string
   status?: { en: string; zh: string; tone: 'info' | 'error' }
@@ -80,9 +82,23 @@ function point(diagram: Diagram, id: string, at: Vec, label: string, stroke: str
   diagram.points.push({ id, at, label, color: stroke })
 }
 
-function arrow(diagram: Diagram, id: string, from: Vec, to: Vec, label: string, stroke: string) {
-  if (isZero(sub(to, from))) point(diagram, id, from, label + ' = 0', stroke)
-  else diagram.arrows.push({ id, from, to, label, color: stroke })
+function arrow(diagram: Diagram, id: string, from: Vec, to: Vec, label: string, stroke: string, columnMath?: string) {
+  const mark = { id, label, color: stroke, ...(columnMath === undefined ? {} : { columnMath }) }
+  if (isZero(sub(to, from))) diagram.points.push({ ...mark, at: from, label: label + ' = 0' })
+  else diagram.arrows.push({ ...mark, from, to })
+}
+
+function lineArrow(id: 'oa' | 'op' | 'td', from: Vec, to: Vec, components: Vec, label: string, stroke: string): Diagram['arrows'][number] {
+  return { id, from, to, label, color: stroke, columnMath: column([...components]) }
+}
+
+/** Given data shared with prediction, with no dependency on the parameter or P. */
+export function lineBaseDiagram(base: Vec): Pick<Diagram, 'points' | 'arrows'> {
+  if (isZero(base)) return { points: [{ id: 'a', at: origin, label: 'O = A', color: palette.a }], arrows: [] }
+  return {
+    points: [...emptyDiagram().points, { id: 'a', at: base, label: 'A', color: palette.a }],
+    arrows: [lineArrow('oa', origin, base, base, 'OA', palette.a)],
+  }
 }
 
 function buildPoints({ a, b, positions, displacement }: Extract<SceneInput, { mode: 'points' }>): SceneResult {
@@ -90,17 +106,24 @@ function buildPoints({ a, b, positions, displacement }: Extract<SceneInput, { mo
   const delta = sub(b, a)
   const length = norm(delta)
   const square = delta.reduce((sum, component) => sum + component * component, 0)
+  const aColumn = column([...a])
+  const bColumn = column([...b])
+  const positionsA = tex`${tuple(a)},\quad ${OA}=${aColumn}`
+  const positionsB = tex`${tuple(b)},\quad ${OB}=${bColumn}`
+  const differences = column(coordinate.map((_, i) => tex`${number(b[i])}-${signedFactor(a[i])}`))
+  const deltaColumn = column([...delta])
   point(diagram, 'a', a, 'A', palette.a)
   point(diagram, 'b', b, 'B', palette.b)
   if (positions) {
-    arrow(diagram, 'oa', origin, a, 'OA', palette.a)
-    arrow(diagram, 'ob', origin, b, 'OB', palette.b)
+    arrow(diagram, 'oa', origin, a, 'OA', palette.a, aColumn)
+    arrow(diagram, 'ob', origin, b, 'OB', palette.b, bColumn)
   }
-  if (displacement) arrow(diagram, 'ab', a, b, 'AB', palette.result)
+  if (displacement) arrow(diagram, 'ab', a, b, 'AB', palette.result, deltaColumn)
 
   return {
     diagram,
-    resultMath: aligned(tex`${AB}&=${column([...delta])}`, tex`\lVert${AB}\rVert&=${Number.isInteger(length)
+    presentationMath: tex`${AB}=${OB}-${OA}`,
+    resultMath: aligned(tex`${AB}&=${deltaColumn}`, tex`\lVert${AB}\rVert&=${Number.isInteger(length)
       ? number(length) : tex`\sqrt{${number(square)}}`}`),
     status: isZero(delta) ? {
       tone: 'info',
@@ -110,7 +133,8 @@ function buildPoints({ a, b, positions, displacement }: Extract<SceneInput, { mo
     steps: [
       {
         id: 'positions',
-        math: aligned(tex`${A}&=${tuple(a)},\quad ${OA}=${column([...a])}`, tex`${B}&=${tuple(b)},\quad ${OB}=${column([...b])}`),
+        math: aligned(`${A}&=${positionsA}`, `${B}&=${positionsB}`),
+        presentationMath: tex`${OA}=${aColumn},\qquad ${OB}=${bColumn}`,
         en: 'A point names a location. Its position vector starts at the origin and uses the same three coordinates.',
         zh: '点表示位置。位置向量从原点出发，分量就是该点的三个坐标。',
         highlight: ['origin', 'a', 'b', 'oa', 'ob'],
@@ -119,9 +143,10 @@ function buildPoints({ a, b, positions, displacement }: Extract<SceneInput, { mo
         id: 'displacement',
         math: aligned(
           tex`${AB}&=${OB}-${OA}`,
-          tex`&=${column(coordinate.map((_, i) => tex`${number(b[i])}-${signedFactor(a[i])}`))}`,
-          tex`&=${column([...delta])}`,
+          tex`&=${differences}`,
+          tex`&=${deltaColumn}`,
         ),
+        presentationMath: `${AB}=${OB}-${OA}=${differences}=${deltaColumn}`,
         en: 'Subtract the coordinates of A from those of B. The displacement arrow starts at A and ends at B.',
         zh: '用终点 B 的坐标减去起点 A 的坐标。位移箭头从 A 指向 B。',
         highlight: ['a', 'b', 'ab'],
@@ -148,20 +173,25 @@ function buildOperations({ u, v, k, op }: Extract<SceneInput, { mode: 'operation
   const operation = color(op === 'scale' ? tex`k\mathbf u` : subtract ? tex`\mathbf u-\mathbf v` : tex`\mathbf u+\mathbf v`, palette.result)
   const resultLabel = op === 'scale' ? 'ku' : subtract ? 'u − v' : 'u + v'
   const steps: Step[] = []
+  const uColumn = column([...u])
+  const resultColumn = column([...result])
 
-  arrow(diagram, 'u', origin, u, 'u', palette.u)
+  arrow(diagram, 'u', origin, u, 'u', palette.u, uColumn)
   if (op === 'scale') {
+    const product = tex`${signedFactor(k)}\,${uColumn}`
     steps.push(
       {
         id: 'given',
-        math: aligned(tex`${U}&=${column([...u])}`, tex`k&=${number(k)}`),
+        math: aligned(`${U}&=${uColumn}`, `k&=${number(k)}`),
+        presentationMath: tex`${U}=${uColumn},\qquad k=${number(k)}`,
         en: 'The vector u gives the reference direction. The scalar k is a single number.',
         zh: '向量 u 给出参考方向，标量 k 是一个数。',
         highlight: ['u'],
       },
       {
         id: 'scale',
-        math: aligned(tex`${operation}&=${signedFactor(k)}\,${column([...u])}`, tex`&=${column([...result])}`),
+        math: aligned(`${operation}&=${product}`, `&=${resultColumn}`),
+        presentationMath: `${operation}=${product}=${resultColumn}`,
         en: isZero(u) ? 'Scaling the zero vector still gives the zero vector.'
           : k < 0 ? 'Multiply every component by k. The negative sign reverses the direction.'
           : k === 0 ? 'Multiplying every component by zero gives the zero vector.'
@@ -183,19 +213,23 @@ function buildOperations({ u, v, k, op }: Extract<SceneInput, { mode: 'operation
       },
     )
   } else {
-    arrow(diagram, 'v', origin, v, 'v', palette.v)
-    if (subtract) arrow(diagram, 'negative-v', origin, term, '−v', palette.aux)
+    const vColumn = column([...v])
+    const termColumn = subtract ? column([...term]) : vColumn
+    const components = column(coordinate.map((_, i) => `${number(u[i])}${subtract ? '-' : '+'}${signedFactor(v[i])}`))
+    arrow(diagram, 'v', origin, v, 'v', palette.v, vColumn)
+    if (subtract) arrow(diagram, 'negative-v', origin, term, '−v', palette.aux, termColumn)
     arrow(diagram, 'translated', u, result, subtract ? '−v (shifted)' : 'v (shifted)', subtract ? palette.aux : palette.v)
     steps.push({
       id: 'given',
-      math: aligned(tex`${U}&=${column([...u])}`, tex`${V}&=${column([...v])}`),
+      math: aligned(`${U}&=${uColumn}`, `${V}&=${vColumn}`),
+      presentationMath: tex`${U}=${uColumn},\qquad ${V}=${vColumn}`,
       en: 'With both arrows drawn from the origin, their tips show their three components.',
       zh: '两个箭头都从原点出发，因此箭头终点的坐标就是相应的分量。',
       highlight: ['origin', 'u', 'v'],
     })
     if (subtract) steps.push({
       id: 'negate',
-      math: tex`${color(tex`-\mathbf v`, palette.aux)}=${column([...term])}`,
+      math: tex`${color(tex`-\mathbf v`, palette.aux)}=${termColumn}`,
       en: 'Negate each component. The negative vector has the same length and the opposite direction whenever v is nonzero.',
       zh: '把 v 的每个分量变号。若 v 非零，负向量与它等长、反向。',
       highlight: ['v', 'negative-v'],
@@ -213,23 +247,21 @@ function buildOperations({ u, v, k, op }: Extract<SceneInput, { mode: 'operation
       },
       {
         id: 'components',
-        math: aligned(
-          tex`${operation}&=${column(coordinate.map((_, i) =>
-            subtract ? tex`${number(u[i])}-${signedFactor(v[i])}` : tex`${number(u[i])}+${signedFactor(v[i])}`))}`,
-          tex`&=${column([...result])}`,
-        ),
+        math: aligned(`${operation}&=${components}`, `&=${resultColumn}`),
+        presentationMath: `${operation}=${components}=${resultColumn}`,
         en: 'The resulting arrow runs from the origin to the end of the head-to-tail construction.',
         zh: '结果向量从原点指向首尾相接后的最终端点。',
         highlight: ['origin', 'translated', 'result'],
       },
     )
   }
-  arrow(diagram, 'result', origin, result, resultLabel, palette.result)
+  arrow(diagram, 'result', origin, result, resultLabel, palette.result, resultColumn)
 
   return {
     diagram,
     steps,
-    resultMath: tex`${operation}=${column([...result])}`,
+    presentationMath: op === 'scale' ? tex`k\,${U}` : `${U}${subtract ? '-' : '+'}${V}`,
+    resultMath: `${operation}=${resultColumn}`,
     status: isZero(result) ? {
       tone: 'info',
       en: 'The result is the zero vector, shown at the origin.',
@@ -239,12 +271,11 @@ function buildOperations({ u, v, k, op }: Extract<SceneInput, { mode: 'operation
 }
 
 function buildLine({ a, d, t }: Extract<SceneInput, { mode: 'line' }>): SceneResult {
-  const diagram = emptyDiagram()
+  const diagram: Diagram = { ...lineBaseDiagram(a), lines: [] }
   const line: SpaceLine = { base: a, direction: d }
   if (isZero(d)) {
-    point(diagram, 'a', a, 'A', palette.a)
     return {
-      diagram,
+      diagram: { ...diagram, arrows: [] },
       steps: [],
       status: {
         tone: 'error',
@@ -256,28 +287,41 @@ function buildLine({ a, d, t }: Extract<SceneInput, { mode: 'line' }>): SceneRes
 
   const offset = scale(t, d)
   const p = pointOn(line, t)
+  const baseAtOrigin = isZero(a)
+  const pointAtOrigin = isZero(p)
   diagram.lines.push({ id: 'line', point: a, direction: d, label: 'L', color: palette.u })
-  if (t === 0) point(diagram, 'p', a, 'A = P', palette.result)
-  else {
-    point(diagram, 'a', a, 'A', palette.a)
-    point(diagram, 'p', p, 'P', palette.result)
-    arrow(diagram, 'td', a, p, 'AP', palette.aux)
-    if (!isZero(a) && !isZero(p)) arrow(diagram, 'op', origin, p, 'OP', palette.result)
+  if (t === 0) {
+    diagram.points = diagram.points.filter(mark => mark.id !== 'a')
+    point(diagram, 'p', a, baseAtOrigin ? 'O = A = P' : 'A = P', palette.result)
+    const [oa] = diagram.arrows
+    if (oa) oa.label = 'OA = OP'
+  } else {
+    if (pointAtOrigin) diagram.points = diagram.points.filter(mark => mark.id !== 'origin')
+    point(diagram, 'p', p, pointAtOrigin ? 'O = P' : 'P', palette.result)
+    if (baseAtOrigin) diagram.arrows.push(lineArrow('op', origin, p, p, 'OP = AP', palette.result))
+    else {
+      diagram.arrows.push(lineArrow('td', a, p, offset, 'AP', palette.aux))
+      if (!pointAtOrigin) diagram.arrows.push(lineArrow('op', origin, p, p, 'OP', palette.result))
+    }
   }
-  if (!isZero(a)) arrow(diagram, 'oa', origin, a, 'OA', palette.a)
-  arrow(diagram, 'd', origin, d, 'd', palette.u)
+  const dColumn = column([...d])
+  arrow(diagram, 'd', origin, d, 'd', palette.u, dColumn)
   const equationMath = aligned(
     tex`\mathbf r&=${color(tex`\mathbf a`, palette.a)}+t${D}`,
-    tex`&=${column([...a])}+t\,${column([...d])},\quad t\in\mathbb R`,
+    tex`&=${column([...a])}+t\,${dColumn},\quad t\in\mathbb R`,
   )
+  const presentationMath = tex`\mathbf r=${color(column([...a]), palette.a)}+t\,${color(dColumn, palette.u)},\;t\in\mathbb R`
+  const scaledDirection = tex`${signedFactor(t)}\,${dColumn}`
+  const positionComponents = column(coordinate.map((_, i) => tex`${number(a[i])}+${signedFactor(offset[i])}`))
   const steps: Step[] = [
     {
       id: 'displacement',
       math: aligned(
         tex`${AP}&=t${D}`,
-        tex`&=${signedFactor(t)}\,${column([...d])}`,
+        tex`&=${scaledDirection}`,
         tex`&=${column([...offset])}`,
       ),
+      presentationMath: `${AP}=t${D}=${scaledDirection}=${column([...offset])}`,
       en: (t === 0 ? 'At t = 0 the displacement is zero, so P is at A. '
         : t < 0 ? 'From A, move opposite to d because t is negative. '
         : 'From A, move in the direction of d because t is positive. ') +
@@ -286,22 +330,23 @@ function buildLine({ a, d, t }: Extract<SceneInput, { mode: 'line' }>): SceneRes
         : t < 0 ? 't 为负数，所以从 A 沿 d 的反方向移动。'
         : 't 为正数，所以从 A 沿 d 的方向移动。') +
         '参数决定 d 的倍数，A 到 P 的距离是 $|t|\\,\\lVert\\mathbf d\\rVert$。',
-      highlight: ['td', 'p', 'a', 'd'],
+      highlight: [baseAtOrigin ? 'op' : 'td', 'p', 'a', 'd'],
     },
     {
       id: 'position-vector',
       math: aligned(
         tex`${OP}&=${OA}+${AP}`,
-        tex`&=${column(coordinate.map((_, i) => tex`${number(a[i])}+${signedFactor(offset[i])}`))}`,
+        tex`&=${positionComponents}`,
         tex`&=${column([...p])}`,
       ),
+      presentationMath: `${OP}=${OA}+${AP}=${positionComponents}=${column([...p])}`,
       en: t === 0 ? 'P and A coincide, so OP and OA are the same vector.'
-        : isZero(a) ? 'A is at the origin, so AP is also the position vector OP.'
-        : isZero(p) ? 'The displacement takes P back to the origin, so OP is the zero vector.'
+        : baseAtOrigin ? 'A is at the origin, so AP is also the position vector OP.'
+        : pointAtOrigin ? 'The displacement takes P back to the origin, so OP is the zero vector.'
         : 'Start from the origin, go to A, and add the displacement from A to P. Add the two vectors component by component.',
       zh: t === 0 ? 'P 与 A 重合，所以 OP 与 OA 是同一个向量。'
-        : isZero(a) ? 'A 在原点，所以 AP 也是 P 的位置向量 OP。'
-        : isZero(p) ? '位移使 P 回到原点，所以 OP 是零向量。'
+        : baseAtOrigin ? 'A 在原点，所以 AP 也是 P 的位置向量 OP。'
+        : pointAtOrigin ? '位移使 P 回到原点，所以 OP 是零向量。'
         : '从原点走到 A，再加上从 A 到 P 的位移。两个向量按分量相加。',
       highlight: ['origin', 'oa', 'a', 'td', 'op', 'p'],
     },
@@ -313,7 +358,7 @@ function buildLine({ a, d, t }: Extract<SceneInput, { mode: 'line' }>): SceneRes
       highlight: ['p', 'line'],
     },
   ]
-  return { diagram, steps, equationMath, resultMath: tex`${P}=${tuple(p)}` }
+  return { diagram, steps, presentationMath, equationMath, resultMath: tex`${P}=${tuple(p)}` }
 }
 
 function equation(coefficientS: number, coefficientT: number, right: number) {
@@ -327,10 +372,16 @@ function equation(coefficientS: number, coefficientT: number, right: number) {
 function buildRelations({ a, u, b, v }: Extract<SceneInput, { mode: 'relations' }>): SceneResult {
   const diagram = emptyDiagram()
   const steps: Step[] = []
+  const uColumn = column([...u])
+  const vColumn = column([...v])
   point(diagram, 'a', a, 'A', palette.a)
   point(diagram, 'b', b, 'B', palette.b)
-  if (!isZero(u)) diagram.lines.push({ id: 'l1', point: a, direction: u, label: 'L₁', color: palette.a })
-  if (!isZero(v)) diagram.lines.push({ id: 'l2', point: b, direction: v, label: 'L₂', color: palette.b })
+  if (!isZero(u)) diagram.lines.push({
+    id: 'l1', point: a, direction: u, label: 'L₁', color: palette.a, guideMath: tex`\mathbf u=${uColumn}`,
+  })
+  if (!isZero(v)) diagram.lines.push({
+    id: 'l2', point: b, direction: v, label: 'L₂', color: palette.b, guideMath: tex`\mathbf v=${vColumn}`,
+  })
   const relation = classifyLines({ base: a, direction: u }, { base: b, direction: v })
   if (relation.kind === 'invalid') return {
     diagram,
@@ -338,13 +389,20 @@ function buildRelations({ a, u, b, v }: Extract<SceneInput, { mode: 'relations' 
     status: { tone: 'error', en: 'Both lines need a nonzero direction vector before their relationship can be determined.',
       zh: '两条直线的方向向量都必须非零，才能判断它们的位置关系。' },
   }
+  const presentationMath = aligned(
+    tex`${L1}:\ \mathbf r&=${color(tex`\mathbf a`, palette.a)}+s${U}`,
+    tex`${L2}:\ \mathbf r&=${color(tex`\mathbf b`, palette.b)}+t${V}`,
+  )
+  const firstEquation = tex`${column([...a])}+s\,${uColumn}`
+  const secondEquation = tex`${column([...b])}+t\,${vColumn}`
 
   steps.push({
     id: 'equations',
     math: aligned(
-      tex`${L1}:\ \mathbf r&=${column([...a])}+s\,${column([...u])}`,
-      tex`${L2}:\ \mathbf r&=${column([...b])}+t\,${column([...v])}`,
+      tex`${L1}:\ \mathbf r&=${firstEquation}`,
+      tex`${L2}:\ \mathbf r&=${secondEquation}`,
     ),
+    presentationMath: tex`${L1}:\ \mathbf r=${firstEquation}\qquad ${L2}:\ \mathbf r=${secondEquation}`,
     en: 'Give each line its own parameter. The same point may correspond to different parameter values.',
     zh: '两条直线分别使用独立的参数。同一个点在两条直线上的参数值可能不同。',
     highlight: ['a', 'b', 'l1', 'l2'],
@@ -391,7 +449,7 @@ function buildRelations({ a, u, b, v }: Extract<SceneInput, { mode: 'relations' 
       highlight: ['l1', 'l2'],
     })
     return {
-      diagram, steps,
+      diagram, steps, presentationMath,
       resultMath: coincident ? tex`${L1}=${L2}` : tex`${L1}\cap${L2}=\varnothing`,
       status: coincident
         ? { tone: 'info', en: 'Coincident lines', zh: '直线重合' }
@@ -401,7 +459,7 @@ function buildRelations({ a, u, b, v }: Extract<SceneInput, { mode: 'relations' 
 
   const { axes: [i, j], s, t, firstPoint, secondPoint, determinant, residual } = relation
   if (relation.kind === 'uncertain') return {
-    diagram, steps,
+    diagram, steps, presentationMath,
     status: { tone: 'error', en: 'These coordinates are too close to a numerical limit to display a reliable relationship.',
       zh: '这组坐标接近数值表示极限，暂时无法可靠显示位置关系。' },
   }
@@ -460,7 +518,7 @@ function buildRelations({ a, u, b, v }: Extract<SceneInput, { mode: 'relations' 
   })
 
   return {
-    diagram, steps,
+    diagram, steps, presentationMath,
     resultMath: intersects ? tex`${I}=${tuple(firstPoint)}` : tex`${L1}\cap${L2}=\varnothing`,
     status: intersects
       ? { tone: 'info', en: 'Intersecting lines', zh: '直线相交' }

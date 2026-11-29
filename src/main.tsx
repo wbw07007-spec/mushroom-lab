@@ -131,7 +131,7 @@ function App() {
       <div className="cards"><a className="card" href={vectorRoute('line')}><h2>{t('3D Vectors', '三维向量')}</h2>
         <p>{t('Explore points, vectors and lines in three dimensions.', '在三维空间探索点、向量和直线。')}</p></a></div>
     </>}
-    {labMode && <Suspense fallback={<p role="status">{t('Loading Vector Lab…', '正在载入向量实验室…')}</p>}><VectorLab mode={labMode} t={t} /></Suspense>}
+    {labMode && <Suspense fallback={<p role="status">{t('Loading Vector Lab…', '正在载入向量实验室…')}</p>}><VectorLab mode={labMode} t={t} onToggleLanguage={() => setZh(value => !value)} /></Suspense>}
     {page === 'library' && <>
       <h1>{t('Resource Library','教学资源库')}</h1>
       <section className="cards study-notes" aria-label={t('Downloadable study notes', '可下载知识点整理')}>

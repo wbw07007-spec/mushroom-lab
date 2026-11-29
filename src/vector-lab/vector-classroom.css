@@ -1,0 +1,528 @@
+body:has(.vl.vl-presenting) {
+  overflow: hidden;
+}
+
+#root:has(.vl.vl-presenting) > :is(header, footer) {
+  visibility: hidden;
+}
+
+.vl.vl-presenting {
+  --paper: #14251f;
+  --card: #1c3028;
+  --ink: #f5faf6;
+  --quiet: #c4d6ca;
+  --line: #567166;
+  --accent: #ffd29e;
+  --radius: 13px;
+  --classroom-active: #315e49;
+  --classroom-input: #10271f;
+  --classroom-action: #bee8cb;
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: max(.55rem, env(safe-area-inset-top))
+    max(.9rem, env(safe-area-inset-right))
+    max(.85rem, env(safe-area-inset-bottom))
+    max(.9rem, env(safe-area-inset-left));
+  overflow: auto;
+  overscroll-behavior: contain;
+  color-scheme: dark;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.vl.vl-presenting :is(.vl-crumbs, .vl-tabs) {
+  display: none;
+}
+
+.vl.vl-presenting .vl-present-header {
+  display: flex;
+  align-items: center;
+  gap: .6rem 1.2rem;
+  min-height: 4.6rem;
+  margin: 0 0 .35rem;
+  padding: .3rem .3rem .55rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.vl.vl-presenting .vl-present-title {
+  flex: 0 0 clamp(10.5rem, 22vw, 19rem);
+  min-width: 0;
+}
+
+.vl.vl-presenting .vl-present-title h1 {
+  margin: 0;
+  font: 700 clamp(1.23rem, 2.15vw, 2rem)/1.12 system-ui, sans-serif;
+  letter-spacing: -.025em;
+}
+
+.vl.vl-presenting .vl-phase-label {
+  display: block;
+  margin-top: .3rem;
+  color: var(--quiet);
+  font-size: .9rem;
+  line-height: 1.3;
+}
+
+.vl.vl-presenting .vl-present-equation {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: clamp(1.12rem, 1.6vw, 1.65rem);
+}
+
+.vl.vl-presenting .vl-present-equation .katex-display {
+  margin: .16em 0;
+}
+
+.vl.vl-presenting :is(.vl-present-actions, .vl-phase-tabs, .vl-present-bar, .vl-present-scenes, .vl-step-toolbar, .vl-dialog-heading) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .36rem .5rem;
+}
+
+.vl.vl-presenting .vl-present-actions {
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  margin-inline-start: auto;
+}
+
+.vl.vl-presenting .vl-present-bar {
+  justify-content: space-between;
+  margin-bottom: .55rem;
+  min-height: 2.5rem;
+}
+
+.vl.vl-presenting :is(button:not(.term-button), select) {
+  min-height: 2.3rem;
+  padding: .26rem .6rem;
+  border: 1px solid var(--line);
+  border-radius: .45rem;
+  background: var(--card);
+  color: var(--ink);
+  font: 610 .93rem/1.25 system-ui, sans-serif;
+}
+
+.vl.vl-presenting select {
+  max-width: 100%;
+}
+
+.vl.vl-presenting :is(button:not(.term-button), select):hover:not(:disabled) {
+  background: #29483b;
+  border-color: #92b3a1;
+}
+
+.vl.vl-presenting :is(button[aria-pressed='true'], button[aria-selected='true'], button[aria-current]:not([aria-current='false'])) {
+  background: var(--classroom-active);
+  border-color: #91c7a6;
+  color: var(--ink);
+}
+
+.vl.vl-presenting button.button,
+.vl.vl-presenting button.button:hover {
+  background: var(--classroom-action);
+  border-color: var(--classroom-action);
+  color: #10261d;
+}
+
+.vl.vl-presenting :is(a, button, input, select, summary):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.vl.vl-presenting :is(button, input):disabled {
+  opacity: .53;
+}
+
+.vl.vl-presenting .vl-workspace[hidden] {
+  display: none;
+}
+
+.vl.vl-presenting .vl-layout {
+  grid-template-columns: minmax(0, 1.8fr) minmax(19rem, 1fr);
+  gap: .6rem;
+}
+
+.vl.vl-presenting :is(.vl-view, .vl-controls) {
+  min-width: 0;
+  padding: .6rem .75rem;
+}
+
+.vl.vl-presenting .vl-view-bar {
+  gap: .45rem .75rem;
+  margin-bottom: .45rem;
+}
+
+.vl.vl-presenting .vl-commands {
+  gap: .32rem .5rem;
+  margin-top: .45rem;
+}
+
+.vl.vl-presenting .vl-icon-actions button {
+  min-width: 2.3rem;
+}
+
+.vl.vl-presenting :is(.vector-canvas, .vector-canvas-fallback) {
+  height: clamp(14rem, calc(100dvh - 28rem), 41rem);
+  border-color: #557569;
+  border-radius: .55rem;
+  background: #0b2d25;
+}
+
+.vl.vl-presenting .vector-canvas > .vector-canvas-fallback {
+  height: auto;
+}
+
+.vl.vl-presenting .vector-canvas-label {
+  border: 1px solid #739487;
+  background: #122b24f5;
+  padding: .02rem .32rem;
+  color: var(--vector-label-color, #d3e6df);
+  font: 700 clamp(1rem, 1.44vw, 1.36rem)/1.2 system-ui, sans-serif;
+}
+
+.vl.vl-presenting .vector-canvas-label[data-tick='true'] {
+  font-size: .84rem;
+  font-weight: 600;
+}
+
+.vl.vl-presenting .vector-canvas-label[data-axis='true'] {
+  font-size: clamp(1.05rem, 1.62vw, 1.42rem);
+}
+
+.vl.vl-presenting .vector-canvas-label[data-highlighted='true'] {
+  border-color: currentColor;
+  outline-color: currentColor;
+}
+
+.vl.vl-presenting .vl-controls-title {
+  gap: .35rem .5rem;
+  margin-bottom: .45rem;
+}
+
+.vl.vl-presenting .vl-controls-title h2 {
+  margin: 0;
+  font: 700 clamp(1.03rem, 1.42vw, 1.35rem)/1.2 system-ui, sans-serif;
+}
+
+.vl.vl-presenting .vl-controls .vl-scalar {
+  grid-template-columns: minmax(5rem, 7.2rem) minmax(0, 1fr);
+  margin-top: 0;
+}
+
+.vl.vl-presenting .vl-controls .vl-scalar input[type='text'] {
+  font-size: clamp(1.05rem, 1.5vw, 1.3rem);
+}
+
+.vl.vl-presenting .vl-caption {
+  margin: .32rem 0 0;
+  font-size: .8rem;
+  line-height: 1.32;
+}
+
+.vl.vl-presenting .vl-input-rule {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.vl.vl-presenting .vl-vector {
+  margin: .35rem 0 .45rem;
+  padding-inline-start: .55rem;
+}
+
+.vl.vl-presenting .vl-vector legend {
+  margin: 0 0 .15rem;
+}
+
+.vl.vl-presenting .vl-coordinate-fields {
+  gap: .3rem;
+}
+
+.vl.vl-presenting input[type='text'] {
+  min-height: 2.28rem;
+  border-color: #809f90;
+  border-radius: .35rem;
+  background: var(--classroom-input);
+  color: var(--ink);
+}
+
+.vl.vl-presenting input[aria-invalid='true'] {
+  border-color: #ffb1a1;
+  background: #492c29;
+}
+
+.vl.vl-presenting input:is([type='checkbox'], [type='range']) {
+  accent-color: var(--classroom-action);
+}
+
+.vl.vl-presenting .vl-result {
+  margin-top: .45rem;
+  padding-top: .32rem;
+  font-size: clamp(1rem, 1.42vw, 1.35rem);
+}
+
+.vl.vl-presenting .vl-known-vectors {
+  display: grid;
+  gap: .15rem .35rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.8rem), 1fr));
+  margin-bottom: .45rem;
+}
+
+.vl.vl-presenting .vl-known-vectors .katex-display {
+  margin-block: .28rem;
+}
+
+.vl.vl-presenting .vl-prediction {
+  margin-top: .65rem;
+  padding-top: .55rem;
+  border-top: 1px solid var(--line);
+}
+
+.vl.vl-presenting .vl-prediction p {
+  margin: 0 0 .55rem;
+  color: var(--ink);
+  font-size: clamp(1.05rem, 1.37vw, 1.3rem);
+  line-height: 1.4;
+}
+
+.vl.vl-presenting .vl-error {
+  color: #ffc0b1 !important;
+}
+
+.vl.vl-presenting .term-button {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: inherit;
+}
+
+.vl.vl-presenting .definition {
+  border: 1px solid #83a295;
+  background: #234537;
+  color: #f4faf6;
+  box-shadow: 0 6px 18px #0006;
+}
+
+.vl.vl-presenting :is(.vl-step-current, .vl-controls) .definition {
+  top: auto;
+  bottom: calc(100% + .25rem);
+}
+
+.vl.vl-presenting .vl-present-steps {
+  min-width: 0;
+  margin-top: .55rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.vl.vl-presenting .vl-step-toolbar {
+  justify-content: flex-end;
+  gap: .3rem .42rem;
+  padding: .4rem .65rem;
+}
+
+.vl.vl-presenting .vl-step-toolbar > strong {
+  margin: 0 auto 0 0;
+  color: var(--quiet);
+  font: 660 .95rem/1.25 system-ui, sans-serif;
+}
+
+.vl.vl-presenting .vl-show-steps {
+  margin-top: .55rem;
+  text-align: right;
+}
+
+.vl.vl-presenting .vl-step-current {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: .4rem 1.05rem;
+  align-items: center;
+  min-width: 0;
+  border-top: 1px solid var(--line);
+  padding: .42rem .75rem;
+}
+
+.vl.vl-presenting .vl-step-current > .vl-formula {
+  font-size: clamp(1.14rem, 1.78vw, 1.85rem);
+  padding-bottom: .36em;
+}
+
+.vl.vl-presenting .vl-step-current > .vl-math-narrow {
+  display: none;
+}
+
+.vl.vl-presenting :is(.vl-step-current, .vl-full-steps) .katex-display {
+  margin-block: .13em;
+  text-align: left;
+}
+
+.vl.vl-presenting :is(.vl-step-current, .vl-full-steps) .katex-display > .katex {
+  text-align: left;
+}
+
+.vl.vl-presenting .vl-step-current p {
+  min-width: 0;
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(.98rem, 1.38vw, 1.32rem);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.vl.vl-presenting .vl-present-dialog {
+  width: min(46rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  overflow: auto;
+  border: 1px solid #789689;
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+  padding: .65rem clamp(.85rem, 2vw, 1.35rem) 1.2rem;
+}
+
+.vl.vl-presenting .vl-present-dialog::backdrop {
+  background: #081510ce;
+}
+
+.vl.vl-presenting .vl-dialog-heading {
+  position: sticky;
+  top: -.65rem;
+  z-index: 3;
+  justify-content: space-between;
+  margin: -.1rem 0 .65rem;
+  padding: .5rem 0;
+  background: var(--card);
+}
+
+.vl.vl-presenting .vl-dialog-heading :is(h2, h3) {
+  margin: 0;
+  font-size: 1.32rem;
+}
+
+.vl.vl-presenting .vl-full-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vl.vl-presenting .vl-full-steps li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: .4rem .8rem;
+  align-items: center;
+  padding: .58rem .4rem;
+  border-top: 1px solid var(--line);
+}
+
+.vl.vl-presenting .vl-full-steps p {
+  margin: 0;
+}
+
+.vl.vl-presenting .vl-present-check {
+  width: min(55rem, 100%);
+  max-width: none;
+  margin: .8rem auto 0;
+  padding: .9rem 1.2rem;
+}
+
+@media (min-width: 761px) {
+  .vl.vl-presenting .vl-step-current > .vl-formula {
+    max-height: min(11.7rem, 28dvh);
+    overflow-y: auto;
+  }
+}
+
+@media (min-width: 761px) and (min-height: 620px) {
+  .vl.vl-presenting {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .vl.vl-presenting :is(.vl-present-header, .vl-present-bar) {
+    flex-shrink: 0;
+  }
+
+  .vl.vl-presenting .vl-workspace:not([hidden]) {
+    display: grid;
+    flex: 1 1 0;
+    min-height: 0;
+    grid-template-rows: minmax(16rem, 1fr) auto;
+  }
+
+  .vl.vl-presenting .vl-layout {
+    align-items: stretch;
+  }
+
+  .vl.vl-presenting .vl-view {
+    display: grid;
+    grid-template-rows: auto minmax(11rem, 1fr) auto auto;
+  }
+
+  .vl.vl-presenting .vl-view > :is(.vector-canvas, .vector-canvas-fallback) {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .vl.vl-presenting .vl-controls {
+    align-self: start;
+    max-height: 100%;
+    overflow: auto;
+  }
+}
+
+@media (max-width: 760px) {
+  .vl.vl-presenting .vl-present-header {
+    flex-wrap: wrap;
+    gap: .4rem;
+    padding-inline: 0;
+  }
+
+  .vl.vl-presenting .vl-present-title {
+    flex: 1 1 10rem;
+  }
+
+  .vl.vl-presenting .vl-present-actions {
+    flex: 1 1 auto;
+  }
+
+  .vl.vl-presenting .vl-present-equation {
+    order: 1;
+    flex: 0 1 100%;
+  }
+
+  .vl.vl-presenting :is(.vl-layout, .vl-step-current, .vl-full-steps li) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vl.vl-presenting :is(.vector-canvas, .vector-canvas-fallback) {
+    height: clamp(15rem, 40dvh, 22rem);
+  }
+
+  .vl.vl-presenting .vector-canvas-label {
+    font-size: .88rem;
+  }
+
+  .vl.vl-presenting .vector-canvas-label[data-tick='true'] {
+    font-size: .74rem;
+  }
+
+  .vl.vl-presenting .vl-step-toolbar {
+    justify-content: flex-start;
+  }
+
+  .vl.vl-presenting .vl-step-current > .vl-math-wide { display: none; }
+  .vl.vl-presenting .vl-step-current > .vl-math-narrow { display: block; }
+}
