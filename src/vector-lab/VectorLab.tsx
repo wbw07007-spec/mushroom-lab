@@ -2,9 +2,10 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import katex from 'katex'
 import { MathText } from '../MathText'
 import { parseScalar } from './vector-math'
-import type { Vec } from './vector-math'
-import { buildScene, lineBaseDiagram, palette } from './vector-scenes'
+import type { ComponentAxis, Vec } from './vector-math'
+import { buildScene, componentGuide, lineBaseDiagram, palette } from './vector-scenes'
 import type { Diagram, Mode, Operation, SceneInput, Step } from './vector-scenes'
+import type { ComponentSelection } from './VectorCanvas'
 import { vectorRoute, vectorScenes } from './vector-routes'
 import { classroomColor } from './vector-theme'
 import './vector-lab.css'
@@ -20,6 +21,7 @@ type Phase = 'observe' | 'predict' | 'explain' | 'check'
 type Panel = 'settings' | 'solution'
 type VectorGroup = 'a' | 'b' | 'd' | 'u' | 'v'
 const axes = ['x', 'y', 'z'] as const
+const hiddenAxisByView = { space: null, xy: 'z', xz: 'y', yz: 'x' } as const
 const groups: Record<Mode, VectorGroup[]> = { points: ['a','b'], operations: ['u','v'], line: ['a','d'], relations: ['a','u','b','v'] }
 const captions: Record<VectorGroup, readonly [string, string, string]> = {
   a: ['Position of A', 'A 的坐标', 'A'], b: ['Position of B', 'B 的坐标', 'B'],
@@ -166,6 +168,7 @@ export function VectorLab({ mode, t, onToggleLanguage }: { mode: Mode; t: Transl
   }))
   const [view, setView] = useState<View>('space')
   const [guides, setGuides] = useState(false)
+  const [componentSelection, setComponentSelection] = useState<(ComponentSelection & { mode: Mode }) | null>(null)
   const [command, setCommand] = useState<{ id: number; action: CameraAction }>({ id: 0, action: 'reset' })
   const [stepsOpen, setStepsOpen] = useState<Partial<Record<Mode, boolean>>>({})
   const [chosen, setChosen] = useState<Partial<Record<Mode, string>>>({})
@@ -224,6 +227,7 @@ export function VectorLab({ mode, t, onToggleLanguage }: { mode: Mode; t: Transl
   }, [presenting])
 
   function setClassState(value: ClassState) {
+    if (value !== 'normal') setComponentSelection(null)
     setClassStates(current => ({ ...current, [mode]: value }))
   }
 
@@ -291,6 +295,7 @@ export function VectorLab({ mode, t, onToggleLanguage }: { mode: Mode; t: Transl
     setCommand(current => ({ id: current.id + 1, action }))
   }
   function resetData() {
+    setComponentSelection(null)
     transform(() => defaultDraft(mode))
     setResetVersion(version => version + 1)
     setChosen(current => ({ ...current, [mode]: undefined }))
@@ -341,7 +346,7 @@ export function VectorLab({ mode, t, onToggleLanguage }: { mode: Mode; t: Transl
       }
     }
     const plot = scene?.diagram ?? last.current[mode] ?? emptyDiagram
-    if (mode === 'line') return {
+    if (mode === 'line' && !guides) return {
       ...plot,
       arrows: plot.arrows.filter(arrow => arrow.id === 'oa' || arrow.id === 'op' || highlights.includes(arrow.id)),
     }
@@ -350,7 +355,34 @@ export function VectorLab({ mode, t, onToggleLanguage }: { mode: Mode; t: Transl
       points: plot.points.filter(point => !['p1', 'p2'].includes(point.id) || highlights.includes(point.id)),
     }
     return plot
-  }, [concealing, mode, scene, draft.fields, highlights, presenting])
+  }, [concealing, mode, scene, draft.fields, highlights, guides, presenting])
+
+  const inspectComponents = Boolean(guides && scene && !concealing)
+  const focusedGuide = inspectComponents && componentSelection?.mode === mode
+    ? componentGuide(diagram, componentSelection.id) : undefined
+  const selectedComponent = focusedGuide ? componentSelection : null
+
+  function selectComponent(id: string, axis: ComponentAxis | null) {
+    if (!inspectComponents || !componentGuide(diagram, id)) return
+    if (axis === null) {
+      setComponentSelection(selectedComponent?.id === id ? null : { mode, id, axis, fullPath: false })
+      return
+    }
+    const fullPath = selectedComponent?.id === id && selectedComponent.fullPath
+    if (selectedComponent?.id === id && selectedComponent.axis === axis && !fullPath) {
+      setComponentSelection({ mode, id, axis: null, fullPath: false })
+      return
+    }
+    setComponentSelection({ mode, id, axis, fullPath })
+    if (hiddenAxisByView[view] === axis) setView('space')
+  }
+
+  function toggleComponentPath() {
+    if (!selectedComponent) return
+    const fullPath = !selectedComponent.fullPath
+    setComponentSelection({ ...selectedComponent, fullPath })
+    if (fullPath) setView('space')
+  }
 
   const projectionExample = mode === 'relations'
     && Object.entries({ ax:0, ay:0, az:0, ux:1, uy:0, uz:0, bx:0, by:0, vx:0, vy:1, vz:0 })
@@ -432,12 +464,17 @@ export function VectorLab({ mode, t, onToggleLanguage }: { mode: Mode; t: Transl
                 {(['space','xy','xz','yz'] as const).map(item => <button type="button" key={item} aria-pressed={item === view}
                   onClick={() => setView(item)}>{item === 'space' ? t('3D', '空间') : item}</button>)}
               </div>
-              <label className="vl-check-toggle" title={t('Show the grid, projections and vector components.', '显示网格、投影线和向量分量。')}>
-                <input type="checkbox" checked={guides} onChange={event => setGuides(event.target.checked)} />
+              <label className="vl-check-toggle" title={t('Show the grid and projections. Select a vector to see its components.', '显示网格和投影线。点选向量可查看分量。')}>
+                <input type="checkbox" checked={guides} onChange={event => {
+                  setGuides(event.target.checked)
+                  if (!event.target.checked) setComponentSelection(null)
+                }} />
                 {t('Coordinate guides', '坐标辅助线')}</label>
             </div>
             <Suspense fallback={<div className="vector-canvas-fallback vl-canvas-loading" role="status">{t('Loading 3D view…', '正在载入三维视图…')}</div>}>
               <VectorCanvas key={mode} diagram={diagram} highlighted={highlights} guides={guides} view={view} command={command} presentation={presenting}
+                inspectComponents={inspectComponents} selectedComponent={selectedComponent} onComponentSelect={selectComponent}
+                componentLanguage={t('en', 'zh') === 'zh' ? 'zh' : 'en'}
                 unavailable={unavailable} label={t('Interactive 3D vector diagram', '三维向量交互图')}
                 guideLabel={t('Drag to rotate. Scroll or pinch to zoom.', '拖动可旋转，滚动或双指捏合可缩放。')} />
             </Suspense>
@@ -452,6 +489,16 @@ export function VectorLab({ mode, t, onToggleLanguage }: { mode: Mode; t: Transl
               </div>
               <button type="button" onClick={() => camera('fit')}>{t('Fit diagram', '适配图形')}</button>
               <button type="button" onClick={() => camera('reset')}>{t('Reset view', '重置视角')}</button>
+              {selectedComponent && <button className="vl-component-path" type="button"
+                aria-pressed={selectedComponent.fullPath} onClick={toggleComponentPath}>
+                {t('x → y → z path', 'x → y → z 分量路径')}
+              </button>}
+              {inspectComponents && !selectedComponent && <span className="vl-component-hint">
+                {t('Select a vector to see its components.', '点选向量查看分量。')}
+              </span>}
+              {selectedComponent?.axis && focusedGuide?.components[axes.indexOf(selectedComponent.axis)] === 0 &&
+                <span className="vl-component-zero" role="status">{t(
+                  `No movement along ${selectedComponent.axis}`, `${selectedComponent.axis} 方向位移为零`)}</span>}
             </div>
             {(mode === 'line' || mode === 'relations') && <p className="vl-caption">{t(
               'The drawn segments extend as infinite lines. Use the calculations to check the geometry.',

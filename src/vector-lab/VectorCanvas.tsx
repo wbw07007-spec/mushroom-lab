@@ -10,17 +10,24 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { Line2 } from 'three/addons/lines/Line2.js'
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js'
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js'
-import type { Vec } from './vector-math'
+import { vectorComponentSteps } from './vector-math'
+import type { ComponentAxis, Vec } from './vector-math'
+import { componentGuide, formatVectorNumber } from './vector-scenes'
 import type { Diagram } from './vector-scenes'
 import { classroomCanvasColor, classroomColor } from './vector-theme'
 
 type View = 'space' | 'xy' | 'xz' | 'yz'
 type CameraAction = 'reset' | 'in' | 'out' | 'left' | 'right' | 'up' | 'down' | 'fit'
 type CameraCommand = { id: number; action: CameraAction }
+export type ComponentSelection = { id: string; axis: ComponentAxis | null; fullPath: boolean }
 type CanvasProps = {
   diagram: Diagram
   highlighted: readonly string[]
   guides: boolean
+  inspectComponents: boolean
+  selectedComponent: ComponentSelection | null
+  componentLanguage: 'en' | 'zh'
+  onComponentSelect: (id: string, axis: ComponentAxis | null) => void
   view: View
   command: CameraCommand
   unavailable: string
@@ -28,10 +35,13 @@ type CanvasProps = {
   guideLabel?: string
   presentation?: boolean
 }
-type RendererInputs = Pick<CanvasProps, 'diagram' | 'highlighted' | 'guides'>
+type RendererInputs = Pick<CanvasProps, 'diagram' | 'highlighted' | 'guides' | 'inspectComponents' | 'selectedComponent' | 'componentLanguage'>
+type ColumnLabel = { id: string; components: Vec }
+type VectorTarget = { id: string; from: Vector3; to: Vector3 }
 type ProjectedLabel = { at: Vector3; node: HTMLSpanElement; priority: number }
 type Rect = { x: number; y: number; w: number; h: number }
 
+const componentAxes = ['x', 'y', 'z'] as const
 const axisColors = ['#864834', '#346e5e', '#495d8f']
 const classroomAxisColors = ['#e9a99b', '#a2d3a9', '#b7bde7']
 const normalCanvasColor = '#fffefa'
@@ -72,7 +82,26 @@ function diagramPositions(diagram: Diagram, includeRelationPoints: boolean) {
     .filter(isFiniteVector).map(toThree)
 }
 
-function createCanvas(host: HTMLDivElement, initial: RendererInputs & { view: View; presentation: boolean }, onUnavailable: (unavailable: boolean) => void) {
+function displayedComponentSteps(data: RendererInputs) {
+  const selection = data.inspectComponents ? data.selectedComponent : null
+  if (!selection) return []
+  const vector = componentGuide(data.diagram, selection.id)
+  if (!vector) return []
+  const steps = vectorComponentSteps(vector.from, vector.to)
+  if (selection.fullPath) return steps
+  if (!selection.axis) return []
+  const index = componentAxes.indexOf(selection.axis)
+  const end: [number, number, number] = [...vector.from]
+  end[index] = vector.to[index]
+  return [{ ...steps[index], from: vector.from, to: end }]
+}
+
+function createCanvas(
+  host: HTMLDivElement,
+  initial: RendererInputs & { view: View; presentation: boolean },
+  onUnavailable: (unavailable: boolean) => void,
+  onComponentSelect: CanvasProps['onComponentSelect'],
+) {
   const canvas = document.createElement('canvas')
   let context: WebGL2RenderingContext | null = null
   let renderer: WebGLRenderer
@@ -86,7 +115,6 @@ function createCanvas(host: HTMLDivElement, initial: RendererInputs & { view: Vi
   }
 
   const labelsLayer = document.createElement('div')
-  labelsLayer.setAttribute('aria-hidden', 'true')
   Object.assign(labelsLayer.style, { position: 'absolute', inset: '0', pointerEvents: 'none', overflow: 'hidden' })
   Object.assign(canvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', display: 'block' })
   canvas.setAttribute('aria-hidden', 'true')
@@ -103,12 +131,67 @@ function createCanvas(host: HTMLDivElement, initial: RendererInputs & { view: Vi
   let presentation = initial.presentation
   let frame = 0
   let labels: ProjectedLabel[] = []
+  let vectorTargets: VectorTarget[] = []
   let center = new Vector3()
   let radius = 5
   let width = 0
   let height = 0
   let manual = false
   let lost = false
+  let restoreComponentFocus: { id: string; axis?: string } | undefined
+  let pointerStart: { id: number; x: number; y: number } | undefined
+
+  function selectColumnRow(event: MouseEvent) {
+    const row = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('button[data-vector-id]') : null
+    const axis = componentAxes.find(value => value === row?.dataset.componentAxis) ?? null
+    if (row?.dataset.vectorId) onComponentSelect(row.dataset.vectorId, axis)
+  }
+  labelsLayer.addEventListener('click', selectColumnRow)
+
+  function startVectorPick(event: PointerEvent) {
+    pointerStart = event.isPrimary && event.button === 0 && current.inspectComponents
+      ? { id: event.pointerId, x: event.clientX, y: event.clientY } : undefined
+  }
+
+  function cancelVectorPick() { pointerStart = undefined }
+
+  function moveVectorPick(event: PointerEvent) {
+    if (pointerStart && Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y) > 5) cancelVectorPick()
+  }
+
+  function pickVector(event: PointerEvent) {
+    const start = pointerStart
+    pointerStart = undefined
+    // Drags and two-finger gestures belong to the camera and never pick a vector.
+    if (!current.inspectComponents || !start || start.id !== event.pointerId ||
+      Math.hypot(event.clientX - start.x, event.clientY - start.y) > 5) return
+    const bounds = canvas.getBoundingClientRect()
+    const x = event.clientX - bounds.left
+    const y = event.clientY - bounds.top
+    const tolerance = event.pointerType === 'touch' ? 15 : 9
+    let best: { id: string; distance: number; depth: number } | undefined
+    for (const target of vectorTargets) {
+      const from = target.from.clone().project(camera)
+      const to = target.to.clone().project(camera)
+      const ax = (from.x + 1) * width / 2
+      const ay = (1 - from.y) * height / 2
+      const dx = (to.x - from.x) * width / 2
+      const dy = (from.y - to.y) * height / 2
+      const lengthSquared = dx * dx + dy * dy
+      const closest = lengthSquared === 0 ? 0 : clamp(((x - ax) * dx + (y - ay) * dy) / lengthSquared, 0, 1)
+      const distance = Math.hypot(x - ax - closest * dx, y - ay - closest * dy)
+      const depth = from.z + closest * (to.z - from.z)
+      if (distance > tolerance || Math.abs(depth) > 1) continue
+      if (!best || distance < best.distance || (distance === best.distance && depth < best.depth)) {
+        best = { id: target.id, distance, depth }
+      }
+    }
+    if (best) onComponentSelect(best.id, null)
+  }
+  canvas.addEventListener('pointerdown', startVectorPick)
+  canvas.addEventListener('pointermove', moveVectorPick)
+  canvas.addEventListener('pointerup', pickVector)
+  canvas.addEventListener('pointercancel', cancelVectorPick)
 
   function placeLabels() {
     const visible = labels.flatMap(item => {
@@ -163,6 +246,13 @@ function createCanvas(host: HTMLDivElement, initial: RendererInputs & { view: Vi
       try {
         renderer.render(scene, camera)
         placeLabels()
+        if (restoreComponentFocus && document.activeElement === document.body) {
+          const { id, axis } = restoreComponentFocus
+          Array.from(labelsLayer.querySelectorAll<HTMLButtonElement>('button[data-vector-id]'))
+            .find(row => row.dataset.vectorId === id && row.dataset.componentAxis === axis && !row.closest('[hidden]'))
+            ?.focus({ preventScroll: true })
+        }
+        restoreComponentFocus = undefined
       } catch {
         showUnavailable()
       }
@@ -192,16 +282,58 @@ function createCanvas(host: HTMLDivElement, initial: RendererInputs & { view: Vi
     sizeCamera()
   }
 
-  function labelAt(at: Vector3, value: string, color: string, priority: number, highlighted = false, guideMath?: string) {
+  function labelAt(at: Vector3, value: string, color: string, priority: number, highlighted = false, column?: ColumnLabel) {
     const node = document.createElement('span')
     node.className = 'vector-canvas-label'
-    node.textContent = value
-    if (guideMath) {
-      const components = document.createElement('span')
-      components.className = 'vector-label-components'
-      katex.render(guideMath, components, { throwOnError: false })
-      node.classList.add('vector-canvas-label-with-components')
-      node.append(components)
+    if (current.inspectComponents && column) {
+      const expanded = current.selectedComponent?.id === column.id
+      const trigger = document.createElement('button')
+      trigger.type = 'button'
+      trigger.className = 'vector-guide-trigger'
+      trigger.dataset.vectorId = column.id
+      trigger.textContent = value
+      trigger.setAttribute('aria-expanded', String(expanded))
+      const triggerName = current.componentLanguage === 'zh' ? `向量 ${value} 的分量` : `Vector ${value} components`
+      trigger.setAttribute('aria-label', triggerName)
+      trigger.title = triggerName
+      node.append(trigger)
+      if (expanded) {
+        const operator = document.createElement('span')
+        operator.textContent = '='
+        operator.setAttribute('aria-hidden', 'true')
+        const matrix = document.createElement('span')
+        matrix.className = 'vector-label-components'
+        const colors = presentation ? classroomAxisColors : axisColors
+        column.components.forEach((component, index) => {
+          const axis = componentAxes[index]
+          const row = document.createElement('button')
+          row.type = 'button'
+          row.className = 'vector-component-row'
+          row.dataset.vectorId = column.id
+          row.dataset.componentAxis = axis
+          row.style.setProperty('--component-axis-color', colors[index])
+          row.setAttribute('aria-pressed', String(current.selectedComponent?.axis === axis))
+          const name = current.componentLanguage === 'zh'
+            ? `${value} 的 ${axis} 分量 ${component}`
+            : `${value}, ${axis} component ${component}`
+          row.setAttribute('aria-label', name)
+          row.title = name
+          const numeral = document.createElement('span')
+          numeral.className = 'vector-component-number'
+          katex.render(formatVectorNumber(component), numeral, { throwOnError: false })
+          const axisLabel = document.createElement('span')
+          axisLabel.className = 'vector-component-axis'
+          axisLabel.textContent = axis
+          row.append(numeral, axisLabel)
+          matrix.append(row)
+        })
+        node.classList.add('vector-canvas-label-with-components')
+        node.append(operator, matrix)
+        priority = 7
+      }
+    } else {
+      node.textContent = value
+      node.setAttribute('aria-hidden', 'true')
     }
     node.style.setProperty('--vector-label-color', color)
     node.style.position = 'absolute'
@@ -237,14 +369,35 @@ function createCanvas(host: HTMLDivElement, initial: RendererInputs & { view: Vi
     content.add(mesh)
   }
 
+  function drawArrow(from: Vector3, to: Vector3, color: string, width: number, thickness: number) {
+    const direction = to.clone().sub(from)
+    const length = direction.length()
+    if (length === 0) return false
+    direction.normalize()
+    const headLength = Math.min(thickness * (presentation ? 12 : 9), length * 0.48)
+    const headRadius = Math.min(thickness * (presentation ? 4 : 3), length * 0.22)
+    const tail = to.clone().addScaledVector(direction, -headLength)
+    solidStroke(from, tail, color, width)
+    const head = new Mesh(new ConeGeometry(headRadius, headLength, 12), new MeshBasicMaterial({ color }))
+    head.position.copy(tail).lerp(to, 0.5)
+    head.quaternion.setFromUnitVectors(worldUp, direction)
+    content.add(head)
+    return true
+  }
+
   function rebuild() {
     releaseGeometry(content)
     content.clear()
+    const focused = document.activeElement
+    if (focused instanceof HTMLButtonElement && labelsLayer.contains(focused) && focused.dataset.vectorId) {
+      restoreComponentFocus = { id: focused.dataset.vectorId, axis: focused.dataset.componentAxis }
+    }
     labelsLayer.replaceChildren()
     labels = []
+    vectorTargets = []
     const { diagram, highlighted, guides } = current
     const emphasis = new Set(highlighted)
-    const vectorComponents = (columnMath?: string) => guides && columnMath ? '=' + columnMath : undefined
+    const selectedAxis = current.inspectComponents ? current.selectedComponent?.axis : undefined
     const markColor = presentation ? classroomColor : (color: string) => color
     const axes = presentation ? classroomAxisColors : axisColors
     const gridColor = presentation ? '#8db4a5' : '#a5b4a8'
@@ -273,15 +426,16 @@ function createCanvas(host: HTMLDivElement, initial: RendererInputs & { view: Vi
       const end = new Vector3().setComponent(i, axesLength)
       const negative = end.clone().negate()
       const origin = new Vector3()
-      guideStroke([negative, origin], axes[i], presentation ? 0.53 : 0.32, [thickness*5, thickness*3])
-      solidStroke(origin, end, axes[i], presentation ? 1.9 : 1.2)
+      const active = componentAxes[i] === selectedAxis
+      guideStroke([negative, origin], axes[i], active ? 0.93 : presentation ? 0.53 : 0.32, [thickness*5, thickness*3])
+      solidStroke(origin, end, axes[i], active ? 3.4 : presentation ? 1.9 : 1.2)
       if (guides) {
         const tickPos = new Vector3().setComponent(i, gridStep)
         const tickDirection = new Vector3().setComponent((i+1)%3, thickness * 4)
         guideStroke([tickPos.clone().sub(tickDirection), tickPos.clone().add(tickDirection)], axes[i], 0.6)
         labelAt(tickPos, String(gridStep), axes[i], -1)
       }
-      labelAt(end, 'xyz'[i], axes[i], 0)
+      labelAt(end, componentAxes[i], axes[i], 0, active)
     }
 
     for (const object of diagram.lines) {
@@ -290,46 +444,36 @@ function createCanvas(host: HTMLDivElement, initial: RendererInputs & { view: Vi
       direction.normalize()
       const base = toThree(object.point)
       const nearest = base.clone().addScaledVector(direction, center.clone().sub(base).dot(direction))
-      const active = emphasis.has(object.id)
+      const active = emphasis.has(object.id) || current.selectedComponent?.id === object.id
       const color = markColor(object.color)
       const span = radius * 16
-      solidStroke(nearest.clone().addScaledVector(direction, -span), nearest.clone().addScaledVector(direction, span),
-        color, active ? 4 : 3.5)
-      const guideMath = guides ? object.guideMath : undefined
-      const label = guideMath ? object.label + ':' : object.label
-      labelAt(nearest.clone().addScaledVector(direction, radius*0.37), label, color, active ? 3 : 1, active, guideMath)
+      const from = nearest.clone().addScaledVector(direction, -span)
+      const to = nearest.clone().addScaledVector(direction, span)
+      solidStroke(from, to, color, active ? 4 : 3.5)
+      const label = current.inspectComponents && object.directionLabel ? `${object.label}: ${object.directionLabel}` : object.label
+      const column = object.directionLabel ? { id: object.id, components: object.direction } : undefined
+      if (current.inspectComponents && column) vectorTargets.push({ id: object.id, from, to })
+      labelAt(nearest.clone().addScaledVector(direction, radius*0.37), label, color, active ? 3 : 1, active, column)
     }
 
     for (const arrow of diagram.arrows) {
       if (!isFiniteVector(arrow.from) || !isFiniteVector(arrow.to)) continue
       const from = toThree(arrow.from)
       const to = toThree(arrow.to)
-      const active = emphasis.has(arrow.id)
+      const active = emphasis.has(arrow.id) || current.selectedComponent?.id === arrow.id
       const color = markColor(arrow.color)
-      const guideMath = vectorComponents(arrow.columnMath)
-      const delta = to.clone().sub(from)
-      const length = delta.length()
-      if (length === 0) {
+      const column = arrow.components ? { id: arrow.id, components: arrow.components } : undefined
+      if (current.inspectComponents && column) vectorTargets.push({ id: arrow.id, from, to })
+      if (!drawArrow(from, to, color, active ? 4 : 3.5, thickness)) {
         dot(to, thickness * (active ? 3.3 : 2.5), color)
-        labelAt(to, arrow.label, color, active ? 3 : 1, active, guideMath)
-        continue
       }
-      const headLength = Math.min(thickness * (presentation ? 12 : 9), length * 0.48)
-      const headRadius = Math.min(thickness * (presentation ? 4 : 3), length * 0.22)
-      const direction = delta.normalize()
-      const tail = to.clone().addScaledVector(direction, -headLength)
-      solidStroke(from, tail, color, active ? 4 : 3.5)
-      const head = new Mesh(new ConeGeometry(headRadius, headLength, 12), new MeshBasicMaterial({ color }))
-      head.position.copy(tail).lerp(to, 0.5)
-      head.quaternion.setFromUnitVectors(worldUp, direction)
-      content.add(head)
-      labelAt(from.clone().lerp(to, 0.62), arrow.label, color, active ? 3 : 1, active, guideMath)
+      labelAt(from.clone().lerp(to, 0.62), arrow.label, color, active ? 3 : 1, active, column)
     }
 
     for (const point of diagram.points) {
       if (!isFiniteVector(point.at)) continue
       const at = toThree(point.at)
-      const active = emphasis.has(point.id)
+      const active = emphasis.has(point.id) || current.selectedComponent?.id === point.id
       const color = markColor(point.color)
       if (guides && at.lengthSq()) {
         const a = at.getComponent(axisA)
@@ -340,9 +484,17 @@ function createCanvas(host: HTMLDivElement, initial: RendererInputs & { view: Vi
       }
       const size = presentation ? 2.9 : 2.1
       dot(at, thickness * (size + (active ? 0.8 : 0)), color)
-      const guideMath = vectorComponents(point.columnMath)
-      const label = guideMath ? point.label.replace(/ = 0$/, '') : point.label
-      labelAt(at, label, color, active ? 4 : 2, active, guideMath)
+      const column = point.components ? { id: point.id, components: point.components } : undefined
+      const label = column && current.selectedComponent?.id === point.id ? point.label.replace(/ = 0$/, '') : point.label
+      if (current.inspectComponents && column) vectorTargets.push({ id: point.id, from: at, to: at })
+      labelAt(at, label, color, active ? 4 : 2, active, column)
+    }
+    for (const component of displayedComponentSteps(current)) {
+      const active = component.axis === selectedAxis
+      const color = axes[componentAxes.indexOf(component.axis)]
+      const from = toThree(component.from)
+      const to = toThree(component.to)
+      if (!drawArrow(from, to, color, active ? 4 : 2.6, thickness * 0.8) && active) dot(from, thickness * 3, color)
     }
     labels.sort((a, b) => b.priority - a.priority)
     queueRender()
@@ -371,6 +523,7 @@ function createCanvas(host: HTMLDivElement, initial: RendererInputs & { view: Vi
 
   function frameView(includeRelationPoints: boolean, preserveDirection = false) {
     const positions = diagramPositions(current.diagram, includeRelationPoints)
+    if (includeRelationPoints) positions.push(...displayedComponentSteps(current).flatMap(step => [toThree(step.from), toThree(step.to)]))
     const bounds = new Box3().setFromPoints([new Vector3(), ...positions])
     const target = includeRelationPoints ? bounds.getCenter(new Vector3()) : new Vector3()
     const needed = Math.max(2.5, ...positions.map(p => p.distanceTo(target))) * 1.3
@@ -395,7 +548,9 @@ function createCanvas(host: HTMLDivElement, initial: RendererInputs & { view: Vi
   }
 
   function update(data: RendererInputs) {
-    if (data.diagram === current.diagram && data.highlighted === current.highlighted && data.guides === current.guides) return
+    if (data.diagram === current.diagram && data.highlighted === current.highlighted && data.guides === current.guides &&
+      data.inspectComponents === current.inspectComponents && data.selectedComponent === current.selectedComponent &&
+      data.componentLanguage === current.componentLanguage) return
     const diagramChanged = data.diagram !== current.diagram
     current = data
     if (diagramChanged && !manual) {
@@ -472,25 +627,35 @@ function createCanvas(host: HTMLDivElement, initial: RendererInputs & { view: Vi
       if (frame) cancelAnimationFrame(frame)
       canvas.removeEventListener('webglcontextlost', onLost)
       canvas.removeEventListener('webglcontextrestored', onRestored)
+      canvas.removeEventListener('pointerdown', startVectorPick)
+      canvas.removeEventListener('pointermove', moveVectorPick)
+      canvas.removeEventListener('pointerup', pickVector)
+      canvas.removeEventListener('pointercancel', cancelVectorPick)
       releaseGeometry(content)
       renderer.dispose()
       renderer.forceContextLoss()
       canvas.remove()
+      labelsLayer.removeEventListener('click', selectColumnRow)
       labelsLayer.remove()
     },
   }
 }
 
-export function VectorCanvas({ unavailable, label, guideLabel, diagram, highlighted, guides, view, command, presentation = false }: CanvasProps) {
+export function VectorCanvas({
+  unavailable, label, guideLabel, diagram, highlighted, guides, inspectComponents, selectedComponent,
+  componentLanguage, onComponentSelect, view, command, presentation = false,
+}: CanvasProps) {
   const host = useRef<HTMLDivElement>(null)
   const engine = useRef<ReturnType<typeof createCanvas>>(undefined)
-  const first = useRef({ diagram, highlighted, guides, view, presentation })
+  const first = useRef({ diagram, highlighted, guides, inspectComponents, selectedComponent, componentLanguage, view, presentation })
+  const selectComponent = useRef(onComponentSelect)
+  selectComponent.current = onComponentSelect
   const lastCommandId = useRef(command.id)
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     if (!host.current) return
-    const instance = createCanvas(host.current, first.current, setFailed)
+    const instance = createCanvas(host.current, first.current, setFailed, (id, axis) => selectComponent.current(id, axis))
     engine.current = instance
     setFailed(!instance)
     return () => {
@@ -501,14 +666,15 @@ export function VectorCanvas({ unavailable, label, guideLabel, diagram, highligh
 
   useEffect(() => engine.current?.setView(view), [view])
   useEffect(() => engine.current?.setPresentation(presentation), [presentation])
-  useEffect(() => engine.current?.update({ diagram, highlighted, guides }), [diagram, highlighted, guides])
+  useEffect(() => engine.current?.update({ diagram, highlighted, guides, inspectComponents, selectedComponent, componentLanguage }),
+    [diagram, highlighted, guides, inspectComponents, selectedComponent, componentLanguage])
   useEffect(() => {
     if (command.id === lastCommandId.current) return
     lastCommandId.current = command.id
     engine.current?.apply(command.action)
   }, [command.id, command.action])
 
-  return <div className="vector-canvas" ref={host} data-presentation={presentation || undefined} role={failed ? undefined : 'img'} aria-label={label} title={guideLabel}>
+  return <div className="vector-canvas" ref={host} data-presentation={presentation || undefined} role={failed ? undefined : 'group'} aria-label={label} title={guideLabel}>
     {failed && <div className="vector-canvas-fallback" role="status">{unavailable}</div>}
   </div>
 }
