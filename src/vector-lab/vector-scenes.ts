@@ -2,12 +2,28 @@ import type { SpaceLine, Vec } from './vector-math.ts'
 import { add, classifyLines, isZero, norm, pointOn, scale, sub } from './vector-math.ts'
 
 type Mark = { id: string; label: string; color: string }
-type VectorMark = Mark & { columnMath?: string }
+type VectorMark = Mark & { components?: Vec }
 
 export type Diagram = {
   points: (VectorMark & { at: Vec })[]
   arrows: (VectorMark & { from: Vec; to: Vec })[]
-  lines: (Mark & { point: Vec; direction: Vec; guideMath?: string })[]
+  lines: (Mark & { point: Vec; direction: Vec; directionLabel?: 'u' | 'v' })[]
+}
+
+export function componentGuide(diagram: Diagram, id: string): { label: string; from: Vec; to: Vec; components: Vec } | undefined {
+  const arrow = diagram.arrows.find(mark => mark.id === id)
+  if (arrow?.components) return { label: arrow.label, from: arrow.from, to: arrow.to, components: arrow.components }
+
+  const point = diagram.points.find(mark => mark.id === id)
+  if (point?.components) return { label: point.label, from: point.at, to: point.at, components: point.components }
+
+  const line = diagram.lines.find(mark => mark.id === id)
+  if (line?.directionLabel) return {
+    label: line.label + ': ' + line.directionLabel,
+    from: line.point,
+    to: add(line.point, line.direction),
+    components: line.direction,
+  }
 }
 
 export type Step = { id: string; math: string; presentationMath?: string; en: string; zh: string; highlight: readonly string[] }
@@ -59,6 +75,8 @@ function number(value: number) {
   return exponent === undefined ? mantissa : tex`${mantissa}\times10^{${Number(exponent)}}`
 }
 
+export { number as formatVectorNumber }
+
 const A = color('A', palette.a)
 const B = color('B', palette.b)
 const U = color(tex`\mathbf u`, palette.u)
@@ -82,14 +100,14 @@ function point(diagram: Diagram, id: string, at: Vec, label: string, stroke: str
   diagram.points.push({ id, at, label, color: stroke })
 }
 
-function arrow(diagram: Diagram, id: string, from: Vec, to: Vec, label: string, stroke: string, columnMath?: string) {
-  const mark = { id, label, color: stroke, ...(columnMath === undefined ? {} : { columnMath }) }
+function arrow(diagram: Diagram, id: string, from: Vec, to: Vec, label: string, stroke: string, components?: Vec) {
+  const mark = { id, label, color: stroke, ...(components === undefined ? {} : { components }) }
   if (isZero(sub(to, from))) diagram.points.push({ ...mark, at: from, label: label + ' = 0' })
   else diagram.arrows.push({ ...mark, from, to })
 }
 
 function lineArrow(id: 'oa' | 'op' | 'td', from: Vec, to: Vec, components: Vec, label: string, stroke: string): Diagram['arrows'][number] {
-  return { id, from, to, label, color: stroke, columnMath: column([...components]) }
+  return { id, from, to, label, color: stroke, components }
 }
 
 /** Given data shared with prediction, with no dependency on the parameter or P. */
@@ -115,10 +133,10 @@ function buildPoints({ a, b, positions, displacement }: Extract<SceneInput, { mo
   point(diagram, 'a', a, 'A', palette.a)
   point(diagram, 'b', b, 'B', palette.b)
   if (positions) {
-    arrow(diagram, 'oa', origin, a, 'OA', palette.a, aColumn)
-    arrow(diagram, 'ob', origin, b, 'OB', palette.b, bColumn)
+    arrow(diagram, 'oa', origin, a, 'OA', palette.a, a)
+    arrow(diagram, 'ob', origin, b, 'OB', palette.b, b)
   }
-  if (displacement) arrow(diagram, 'ab', a, b, 'AB', palette.result, deltaColumn)
+  if (displacement) arrow(diagram, 'ab', a, b, 'AB', palette.result, delta)
 
   return {
     diagram,
@@ -176,7 +194,7 @@ function buildOperations({ u, v, k, op }: Extract<SceneInput, { mode: 'operation
   const uColumn = column([...u])
   const resultColumn = column([...result])
 
-  arrow(diagram, 'u', origin, u, 'u', palette.u, uColumn)
+  arrow(diagram, 'u', origin, u, 'u', palette.u, u)
   if (op === 'scale') {
     const product = tex`${signedFactor(k)}\,${uColumn}`
     steps.push(
@@ -216,8 +234,8 @@ function buildOperations({ u, v, k, op }: Extract<SceneInput, { mode: 'operation
     const vColumn = column([...v])
     const termColumn = subtract ? column([...term]) : vColumn
     const components = column(coordinate.map((_, i) => `${number(u[i])}${subtract ? '-' : '+'}${signedFactor(v[i])}`))
-    arrow(diagram, 'v', origin, v, 'v', palette.v, vColumn)
-    if (subtract) arrow(diagram, 'negative-v', origin, term, '−v', palette.aux, termColumn)
+    arrow(diagram, 'v', origin, v, 'v', palette.v, v)
+    if (subtract) arrow(diagram, 'negative-v', origin, term, '−v', palette.aux, term)
     arrow(diagram, 'translated', u, result, subtract ? '−v (shifted)' : 'v (shifted)', subtract ? palette.aux : palette.v)
     steps.push({
       id: 'given',
@@ -255,7 +273,7 @@ function buildOperations({ u, v, k, op }: Extract<SceneInput, { mode: 'operation
       },
     )
   }
-  arrow(diagram, 'result', origin, result, resultLabel, palette.result, resultColumn)
+  arrow(diagram, 'result', origin, result, resultLabel, palette.result, result)
 
   return {
     diagram,
@@ -305,7 +323,7 @@ function buildLine({ a, d, t }: Extract<SceneInput, { mode: 'line' }>): SceneRes
     }
   }
   const dColumn = column([...d])
-  arrow(diagram, 'd', origin, d, 'd', palette.u, dColumn)
+  arrow(diagram, 'd', origin, d, 'd', palette.u, d)
   const equationMath = aligned(
     tex`\mathbf r&=${color(tex`\mathbf a`, palette.a)}+t${D}`,
     tex`&=${column([...a])}+t\,${dColumn},\quad t\in\mathbb R`,
@@ -377,10 +395,10 @@ function buildRelations({ a, u, b, v }: Extract<SceneInput, { mode: 'relations' 
   point(diagram, 'a', a, 'A', palette.a)
   point(diagram, 'b', b, 'B', palette.b)
   if (!isZero(u)) diagram.lines.push({
-    id: 'l1', point: a, direction: u, label: 'L₁', color: palette.a, guideMath: tex`\mathbf u=${uColumn}`,
+    id: 'l1', point: a, direction: u, label: 'L₁', color: palette.a, directionLabel: 'u',
   })
   if (!isZero(v)) diagram.lines.push({
-    id: 'l2', point: b, direction: v, label: 'L₂', color: palette.b, guideMath: tex`\mathbf v=${vColumn}`,
+    id: 'l2', point: b, direction: v, label: 'L₂', color: palette.b, directionLabel: 'v',
   })
   const relation = classifyLines({ base: a, direction: u }, { base: b, direction: v })
   if (relation.kind === 'invalid') return {

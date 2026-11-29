@@ -29,7 +29,58 @@
 .vector-canvas-label { position: absolute; border: 1px solid #d7ded1; border-radius: .3rem; color: var(--vector-label-color, #213d34); background: #fffffff0; padding: 0 .26rem; font: 650 .77rem/1.35 system-ui, sans-serif; white-space: nowrap; pointer-events: none; }
 .vector-canvas-label[data-highlighted='true'] { border-color: currentColor; outline: 1px solid currentColor; }
 .vector-canvas-label-with-components:not([hidden]) { display: inline-flex; align-items: center; gap: .24em; }
-.vector-label-components { font-size: .82em; font-weight: 400; }
+.vl .vector-canvas-label .vector-guide-trigger {
+  min-height: 1.5rem;
+  padding: 0 .08rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  pointer-events: auto;
+  touch-action: manipulation;
+  text-decoration: underline dotted;
+  text-underline-offset: .18em;
+}
+.vl .vector-canvas-label .vector-guide-trigger:is(:hover, [aria-expanded='true']) {
+  text-decoration: underline;
+}
+.vector-label-components { display: grid; position: relative; font-size: .88em; font-weight: 400; }
+.vector-label-components::before {
+  content: '';
+  position: absolute;
+  inset: 0 1.12rem 0 0;
+  border-inline: 1.5px solid currentColor;
+  border-radius: .55em / 50%;
+  pointer-events: none;
+}
+.vl .vector-label-components .vector-component-row {
+  display: grid;
+  grid-template-columns: minmax(1.25ch, 1fr) .8rem;
+  align-items: center;
+  gap: .45rem;
+  min-height: 1.5rem;
+  padding: 0 .12rem 0 .46rem;
+  border: 0;
+  border-radius: .25rem;
+  background: transparent;
+  color: var(--component-axis-color);
+  font: inherit;
+  line-height: 1;
+  box-shadow: none;
+  text-align: center;
+}
+.vl .vector-label-components button.vector-component-row { pointer-events: auto; touch-action: manipulation; }
+.vl .vector-label-components button.vector-component-row:is(:hover, [aria-pressed='true']) {
+  background: color-mix(in srgb, var(--component-axis-color) 20%, transparent);
+  color: var(--component-axis-color);
+}
+.vl .vector-label-components button.vector-component-row:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+.vector-component-axis { font: italic 650 1.05em Georgia, serif; }
+.vl-component-path { white-space: nowrap; }
+.vl-component-hint, .vl-component-zero { color: var(--quiet); font-size: .875rem; }
 .vl-caption { margin: .55rem 0 0; font-size: .875rem; color: var(--quiet); }
 .vl-caption:last-child { margin-bottom: 0; }
 .vl-vector { border-inline-start: 3px solid; padding-inline-start: .7rem; margin: .7rem 0; }

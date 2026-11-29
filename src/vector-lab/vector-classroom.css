@@ -98,7 +98,7 @@ body:has(.vl.vl-presenting) {
   min-height: 2.5rem;
 }
 
-.vl.vl-presenting :is(button:not(.term-button), select) {
+.vl.vl-presenting :is(button:not(.term-button, .vector-guide-trigger, .vector-component-row), select) {
   min-height: 2.3rem;
   padding: .26rem .6rem;
   border: 1px solid var(--line);
@@ -112,7 +112,7 @@ body:has(.vl.vl-presenting) {
   max-width: 100%;
 }
 
-.vl.vl-presenting :is(button:not(.term-button), select):hover:not(:disabled) {
+.vl.vl-presenting :is(button:not(.term-button, .vector-guide-trigger, .vector-component-row), select):hover:not(:disabled) {
   background: #29483b;
   border-color: #92b3a1;
 }
@@ -198,6 +198,16 @@ body:has(.vl.vl-presenting) {
 .vl.vl-presenting .vector-canvas-label[data-highlighted='true'] {
   border-color: currentColor;
   outline-color: currentColor;
+}
+
+.vl.vl-presenting .vector-label-components .vector-component-row {
+  min-height: clamp(1.5rem, 2.15vw, 1.85rem);
+  padding: 0 .12rem 0 .46rem;
+}
+
+.vl.vl-presenting .vector-label-components button.vector-component-row:is(:hover, [aria-pressed='true']) {
+  background: color-mix(in srgb, var(--component-axis-color) 20%, transparent);
+  color: var(--component-axis-color);
 }
 
 .vl.vl-presenting .vl-controls-title {

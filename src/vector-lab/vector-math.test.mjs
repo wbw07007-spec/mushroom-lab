@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { add, classifyLines, isZero, norm, parseScalar, pointOn, scale, sub } from './vector-math.ts'
+import { add, classifyLines, isZero, norm, parseScalar, pointOn, scale, sub, vectorComponentSteps } from './vector-math.ts'
 
 const line = (base, direction) => ({ base, direction })
 
@@ -12,6 +12,22 @@ test('displacement, magnitude and coincident points', () => {
   assert.ok(Math.abs(norm(displacement) - Math.sqrt(29)) < 1e-12)
   assert.ok(isZero(sub(a, a)))
   assert.equal(norm(sub(a, a)), 0)
+})
+
+test('the x, y and z steps join the start and end of an offset vector', () => {
+  const a = [1, -2, 3]
+  const p = [-3, -4, 5]
+  assert.deepEqual(vectorComponentSteps(a, p), [
+    { axis: 'x', from: a, to: [-3, -2, 3], value: -4 },
+    { axis: 'y', from: [-3, -2, 3], to: [-3, -4, 3], value: -2 },
+    { axis: 'z', from: [-3, -4, 3], to: p, value: 2 },
+  ])
+})
+
+test('a zero component has coincident endpoints and decimal differences keep their sign', () => {
+  const steps = vectorComponentSteps([0.1, 3, 1e-12], [0.3, 3, 0])
+  assert.deepEqual(steps.map(step => step.value), [0.2, 0, -1e-12])
+  assert.deepEqual(steps[1].from, steps[1].to)
 })
 
 test('vector addition, subtraction, negative scalar and zero results', () => {

@@ -1,5 +1,7 @@
 export type Vec = readonly [number, number, number]
 export type SpaceLine = { base: Vec; direction: Vec }
+export type ComponentAxis = 'x' | 'y' | 'z'
+export type VectorComponentStep = { axis: ComponentAxis; from: Vec; to: Vec; value: number }
 
 type ExactVec = readonly [bigint, bigint, bigint]
 type Axis = 0 | 1 | 2
@@ -40,6 +42,17 @@ export function add(a: Vec, b: Vec): Vec {
 
 export function sub(a: Vec, b: Vec): Vec {
   return [sum(a[0], -b[0]), sum(a[1], -b[1]), sum(a[2], -b[2])]
+}
+
+export function vectorComponentSteps(from: Vec, to: Vec): readonly VectorComponentStep[] {
+  const [x, y, z] = sub(to, from)
+  const afterX: Vec = [to[0], from[1], from[2]]
+  const afterY: Vec = [to[0], to[1], from[2]]
+  return [
+    { axis: 'x', from, to: afterX, value: x },
+    { axis: 'y', from: afterX, to: afterY, value: y },
+    { axis: 'z', from: afterY, to, value: z },
+  ]
 }
 
 export function scale(k: number, v: Vec): Vec {
