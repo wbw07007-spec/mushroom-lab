@@ -10,22 +10,22 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { Line2 } from 'three/addons/lines/Line2.js'
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js'
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js'
-import { vectorComponentSteps } from './vector-math'
+import { displayedComponentSteps } from './vector-component-selection'
+import type { SelectedGuide } from './vector-component-selection'
 import type { ComponentAxis, Vec } from './vector-math'
-import { componentGuide, formatVectorNumber } from './vector-scenes'
+import { formatVectorNumber } from './vector-scenes'
 import type { Diagram } from './vector-scenes'
 import { classroomCanvasColor, classroomColor } from './vector-theme'
 
 type View = 'space' | 'xy' | 'xz' | 'yz'
 type CameraAction = 'reset' | 'in' | 'out' | 'left' | 'right' | 'up' | 'down' | 'fit'
 type CameraCommand = { id: number; action: CameraAction }
-export type ComponentSelection = { id: string; axis: ComponentAxis | null; fullPath: boolean }
 type CanvasProps = {
   diagram: Diagram
   highlighted: readonly string[]
   guides: boolean
   inspectComponents: boolean
-  selectedComponent: ComponentSelection | null
+  selectedGuides: readonly SelectedGuide[]
   componentLanguage: 'en' | 'zh'
   onComponentSelect: (id: string, axis: ComponentAxis | null) => void
   view: View
@@ -35,7 +35,7 @@ type CanvasProps = {
   guideLabel?: string
   presentation?: boolean
 }
-type RendererInputs = Pick<CanvasProps, 'diagram' | 'highlighted' | 'guides' | 'inspectComponents' | 'selectedComponent' | 'componentLanguage'>
+type RendererInputs = Pick<CanvasProps, 'diagram' | 'highlighted' | 'guides' | 'inspectComponents' | 'selectedGuides' | 'componentLanguage'>
 type ColumnLabel = { id: string; components: Vec }
 type VectorTarget = { id: string; from: Vector3; to: Vector3 }
 type ProjectedLabel = { at: Vector3; node: HTMLSpanElement; priority: number }
@@ -80,20 +80,6 @@ function diagramPositions(diagram: Diagram, includeRelationPoints: boolean) {
     .map(point => point.at)
   return [...points, ...diagram.arrows.flatMap(arrow => [arrow.from, arrow.to]), ...diagram.lines.map(line => line.point)]
     .filter(isFiniteVector).map(toThree)
-}
-
-function displayedComponentSteps(data: RendererInputs) {
-  const selection = data.inspectComponents ? data.selectedComponent : null
-  if (!selection) return []
-  const vector = componentGuide(data.diagram, selection.id)
-  if (!vector) return []
-  const steps = vectorComponentSteps(vector.from, vector.to)
-  if (selection.fullPath) return steps
-  if (!selection.axis) return []
-  const index = componentAxes.indexOf(selection.axis)
-  const end: [number, number, number] = [...vector.from]
-  end[index] = vector.to[index]
-  return [{ ...steps[index], from: vector.from, to: end }]
 }
 
 function createCanvas(
@@ -286,18 +272,18 @@ function createCanvas(
     const node = document.createElement('span')
     node.className = 'vector-canvas-label'
     if (current.inspectComponents && column) {
-      const expanded = current.selectedComponent?.id === column.id
+      const selection = current.selectedGuides.find(guide => guide.id === column.id)
       const trigger = document.createElement('button')
       trigger.type = 'button'
       trigger.className = 'vector-guide-trigger'
       trigger.dataset.vectorId = column.id
       trigger.textContent = value
-      trigger.setAttribute('aria-expanded', String(expanded))
+      trigger.setAttribute('aria-expanded', String(Boolean(selection)))
       const triggerName = current.componentLanguage === 'zh' ? `向量 ${value} 的分量` : `Vector ${value} components`
       trigger.setAttribute('aria-label', triggerName)
       trigger.title = triggerName
       node.append(trigger)
-      if (expanded) {
+      if (selection) {
         const operator = document.createElement('span')
         operator.textContent = '='
         operator.setAttribute('aria-hidden', 'true')
@@ -312,7 +298,7 @@ function createCanvas(
           row.dataset.vectorId = column.id
           row.dataset.componentAxis = axis
           row.style.setProperty('--component-axis-color', colors[index])
-          row.setAttribute('aria-pressed', String(current.selectedComponent?.axis === axis))
+          row.setAttribute('aria-pressed', String(selection.axis === axis))
           const name = current.componentLanguage === 'zh'
             ? `${value} 的 ${axis} 分量 ${component}`
             : `${value}, ${axis} component ${component}`
@@ -395,9 +381,10 @@ function createCanvas(
     labelsLayer.replaceChildren()
     labels = []
     vectorTargets = []
-    const { diagram, highlighted, guides } = current
+    const { diagram, highlighted, guides, selectedGuides } = current
     const emphasis = new Set(highlighted)
-    const selectedAxis = current.inspectComponents ? current.selectedComponent?.axis : undefined
+    const selectedIds = new Set(selectedGuides.map(guide => guide.id))
+    const selectedAxes = new Set(selectedGuides.map(guide => guide.axis))
     const markColor = presentation ? classroomColor : (color: string) => color
     const axes = presentation ? classroomAxisColors : axisColors
     const gridColor = presentation ? '#8db4a5' : '#a5b4a8'
@@ -426,7 +413,7 @@ function createCanvas(
       const end = new Vector3().setComponent(i, axesLength)
       const negative = end.clone().negate()
       const origin = new Vector3()
-      const active = componentAxes[i] === selectedAxis
+      const active = selectedAxes.has(componentAxes[i])
       guideStroke([negative, origin], axes[i], active ? 0.93 : presentation ? 0.53 : 0.32, [thickness*5, thickness*3])
       solidStroke(origin, end, axes[i], active ? 3.4 : presentation ? 1.9 : 1.2)
       if (guides) {
@@ -444,7 +431,7 @@ function createCanvas(
       direction.normalize()
       const base = toThree(object.point)
       const nearest = base.clone().addScaledVector(direction, center.clone().sub(base).dot(direction))
-      const active = emphasis.has(object.id) || current.selectedComponent?.id === object.id
+      const active = emphasis.has(object.id) || selectedIds.has(object.id)
       const color = markColor(object.color)
       const span = radius * 16
       const from = nearest.clone().addScaledVector(direction, -span)
@@ -460,7 +447,7 @@ function createCanvas(
       if (!isFiniteVector(arrow.from) || !isFiniteVector(arrow.to)) continue
       const from = toThree(arrow.from)
       const to = toThree(arrow.to)
-      const active = emphasis.has(arrow.id) || current.selectedComponent?.id === arrow.id
+      const active = emphasis.has(arrow.id) || selectedIds.has(arrow.id)
       const color = markColor(arrow.color)
       const column = arrow.components ? { id: arrow.id, components: arrow.components } : undefined
       if (current.inspectComponents && column) vectorTargets.push({ id: arrow.id, from, to })
@@ -473,7 +460,7 @@ function createCanvas(
     for (const point of diagram.points) {
       if (!isFiniteVector(point.at)) continue
       const at = toThree(point.at)
-      const active = emphasis.has(point.id) || current.selectedComponent?.id === point.id
+      const active = emphasis.has(point.id) || selectedIds.has(point.id)
       const color = markColor(point.color)
       if (guides && at.lengthSq()) {
         const a = at.getComponent(axisA)
@@ -485,12 +472,12 @@ function createCanvas(
       const size = presentation ? 2.9 : 2.1
       dot(at, thickness * (size + (active ? 0.8 : 0)), color)
       const column = point.components ? { id: point.id, components: point.components } : undefined
-      const label = column && current.selectedComponent?.id === point.id ? point.label.replace(/ = 0$/, '') : point.label
+      const label = column && selectedIds.has(point.id) ? point.label.replace(/ = 0$/, '') : point.label
       if (current.inspectComponents && column) vectorTargets.push({ id: point.id, from: at, to: at })
       labelAt(at, label, color, active ? 4 : 2, active, column)
     }
-    for (const component of displayedComponentSteps(current)) {
-      const active = component.axis === selectedAxis
+    for (const component of displayedComponentSteps(selectedGuides)) {
+      const { active } = component
       const color = axes[componentAxes.indexOf(component.axis)]
       const from = toThree(component.from)
       const to = toThree(component.to)
@@ -523,7 +510,7 @@ function createCanvas(
 
   function frameView(includeRelationPoints: boolean, preserveDirection = false) {
     const positions = diagramPositions(current.diagram, includeRelationPoints)
-    if (includeRelationPoints) positions.push(...displayedComponentSteps(current).flatMap(step => [toThree(step.from), toThree(step.to)]))
+    if (includeRelationPoints) positions.push(...displayedComponentSteps(current.selectedGuides).flatMap(step => [toThree(step.from), toThree(step.to)]))
     const bounds = new Box3().setFromPoints([new Vector3(), ...positions])
     const target = includeRelationPoints ? bounds.getCenter(new Vector3()) : new Vector3()
     const needed = Math.max(2.5, ...positions.map(p => p.distanceTo(target))) * 1.3
@@ -549,7 +536,7 @@ function createCanvas(
 
   function update(data: RendererInputs) {
     if (data.diagram === current.diagram && data.highlighted === current.highlighted && data.guides === current.guides &&
-      data.inspectComponents === current.inspectComponents && data.selectedComponent === current.selectedComponent &&
+      data.inspectComponents === current.inspectComponents && data.selectedGuides === current.selectedGuides &&
       data.componentLanguage === current.componentLanguage) return
     const diagramChanged = data.diagram !== current.diagram
     current = data
@@ -642,12 +629,12 @@ function createCanvas(
 }
 
 export function VectorCanvas({
-  unavailable, label, guideLabel, diagram, highlighted, guides, inspectComponents, selectedComponent,
+  unavailable, label, guideLabel, diagram, highlighted, guides, inspectComponents, selectedGuides,
   componentLanguage, onComponentSelect, view, command, presentation = false,
 }: CanvasProps) {
   const host = useRef<HTMLDivElement>(null)
   const engine = useRef<ReturnType<typeof createCanvas>>(undefined)
-  const first = useRef({ diagram, highlighted, guides, inspectComponents, selectedComponent, componentLanguage, view, presentation })
+  const first = useRef({ diagram, highlighted, guides, inspectComponents, selectedGuides, componentLanguage, view, presentation })
   const selectComponent = useRef(onComponentSelect)
   selectComponent.current = onComponentSelect
   const lastCommandId = useRef(command.id)
@@ -666,8 +653,8 @@ export function VectorCanvas({
 
   useEffect(() => engine.current?.setView(view), [view])
   useEffect(() => engine.current?.setPresentation(presentation), [presentation])
-  useEffect(() => engine.current?.update({ diagram, highlighted, guides, inspectComponents, selectedComponent, componentLanguage }),
-    [diagram, highlighted, guides, inspectComponents, selectedComponent, componentLanguage])
+  useEffect(() => engine.current?.update({ diagram, highlighted, guides, inspectComponents, selectedGuides, componentLanguage }),
+    [diagram, highlighted, guides, inspectComponents, selectedGuides, componentLanguage])
   useEffect(() => {
     if (command.id === lastCommandId.current) return
     lastCommandId.current = command.id
