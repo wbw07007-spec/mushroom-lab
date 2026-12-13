@@ -1,0 +1,53 @@
+/* Both labels occupy the same grid cell so hovering never moves the next word. */
+.study-word.study-word {
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  margin: 0 .12em;
+  vertical-align: baseline;
+  color: inherit;
+  background: none;
+  border: none;
+  border-radius: .15em;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  text-transform: none;
+  text-align: inherit;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+button.study-word.study-word { cursor: help; }
+.study-word > :is(.study-en, .study-zh) {
+  grid-area: 1 / 1;
+  align-self: center;
+  justify-self: center;
+  min-width: 0;
+}
+.study-word > .study-en {
+  text-decoration: underline dotted var(--accent);
+  text-underline-offset: .2em;
+  text-decoration-thickness: 1px;
+}
+.study-word > .study-zh {
+  visibility: hidden;
+  letter-spacing: normal;
+}
+button.study-word[aria-pressed=true], .study-passive:hover, :focus-visible > .study-passive {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.study-word[aria-pressed=true] > .study-en, .study-passive:hover > .study-en, :focus-visible .study-passive > .study-en { visibility: hidden; }
+.study-word[aria-pressed=true] > .study-zh, .study-passive:hover > .study-zh, :focus-visible .study-passive > .study-zh { visibility: visible; }
+.study-word:focus-visible { outline-offset: 2px; }
+.study-word-help { display: block; margin-top: .65rem; color: var(--quiet); font-size: .87rem; }
+.practice-heading h1:has(.study-word) {
+  font-size: clamp(1.75rem, 3.6vw, 3.2rem);
+  line-height: 1.35;
+  letter-spacing: -.02em;
+  max-width: 36ch;
+}
+:is(.foundation-practice, .motion-page) h2:has(.study-word) { line-height: 1.35; }
+.p1-lesson-nav a:has(.study-word) { display: block; min-width: 0; max-width: 49%; }

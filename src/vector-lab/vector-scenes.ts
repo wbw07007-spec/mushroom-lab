@@ -59,7 +59,7 @@ const coordinate = ['x', 'y', 'z'] as const
 const tex = String.raw
 const color = (symbol: string, value: string) => tex`\textcolor{${value}}{${symbol}}`
 const aligned = (...rows: string[]) => tex`\begin{aligned}${rows.join(tex`\\`)}\end{aligned}`
-const column = (values: (number | string)[]) =>
+const column = (values: readonly (number | string)[]) =>
   tex`\begin{pmatrix}${values.map(value => typeof value === 'number' ? number(value) : value).join(tex`\\`)}\end{pmatrix}`
 const tuple = (values: Vec) => tex`\bigl(${values.map(number).join(',')}\bigr)`
 const signedFactor = (value: number) => value < 0 ? tex`\left(${number(value)}\right)` : number(value)
@@ -75,7 +75,7 @@ function number(value: number) {
   return exponent === undefined ? mantissa : tex`${mantissa}\times10^{${Number(exponent)}}`
 }
 
-export { number as formatVectorNumber }
+export { column as formatVectorColumn, number as formatVectorNumber }
 
 const A = color('A', palette.a)
 const B = color('B', palette.b)
@@ -226,7 +226,7 @@ function buildOperations({ u, v, k, op }: Extract<SceneInput, { mode: 'operation
           tex`&=\left|${number(k)}\right|\,\left\lVert${U}\right\rVert`,
           tex`&${numericRelation(norm(result))}${number(norm(result))}`),
         en: 'Magnitude is nonnegative. It scales by the absolute value of k.',
-        zh: '模是非负量，按照 k 的绝对值缩放。',
+        zh: '向量的模是非负量，按照 k 的绝对值缩放。',
         highlight: ['result'],
       },
     )

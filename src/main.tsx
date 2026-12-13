@@ -1,41 +1,78 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import 'katex/dist/katex.min.css'
 import './styles.css'
 import mushroomMark from './mushroom-mark.svg'
-import { functionNotes } from './content/function-notes'
-import { TeacherEditor } from './TeacherEditor'
-import { SignGraph } from './SignGraph'
-import { ChordOfContactDiagram } from './ChordOfContactDiagram'
-import { bank } from './content/questions'
-import { practiceTopics } from './content/practice-topics'
-import type { Exercise, Task } from './content/questions'
-import { grade } from './grading'
-import { MathText } from './MathText'
-import { vectorMode, vectorRoute, vectorScenes } from './vector-lab/vector-routes'
+import { LabCard, LabEntrances } from './LabEntrances'
+import { StudyLanguage, StudyTerms } from './StudyTerms'
+import { studySubject } from './content/study-terms'
+import { practiceTopicCatalog } from './content/practice-topic-catalog'
+import { foundationCourseForRoute, readLastFoundationQuestion } from './foundation/learning-navigation'
+import { isP1LearningRoute, p1StudyHome } from './foundation/p1-learning-routes'
+import type { FoundationRouteProps } from './foundation/FoundationPractice'
+import type { FoundationCourse } from './foundation/types'
+import { getPracticeGraph } from './function-lab/practice-graphs'
+import { isVectorExplore, vectorExploreRoute, vectorMode, vectorRoute, vectorScenes } from './vector-lab/vector-routes'
+import { isMechanicsRoute } from './mechanics/m1-routes'
 
 const VectorLab = lazy(() => import('./vector-lab/VectorLab').then(module => ({ default: module.VectorLab })))
+const VectorExplore = lazy(() => import('./vector-lab/VectorExplore').then(module => ({ default: module.VectorExplore })))
+const FunctionLab = lazy(() => import('./function-lab/FunctionLab').then(module => ({ default: module.FunctionLab })))
+const MotionPractice = lazy(() => import('./mechanics/MotionPractice').then(module => ({ default: module.MotionPractice })))
+
+const LegacyPractice = lazy(() => import('./LegacyPractice').then(module => ({ default: module.LegacyPractice })))
+const TeacherPractice = lazy(() => import('./TeacherPractice').then(module => ({ default: module.TeacherPractice })))
+const FunctionRevisionNotes = lazy(() => import('./FunctionRevisionNotes').then(module => ({ default: module.FunctionRevisionNotes })))
+
+const loadFoundationBank = {
+  p1: async () => {
+    const [bank, learning] = await Promise.all([import('./foundation/chapters'), import('./foundation/p1-study')])
+    return {
+      chapters: bank.foundationChapters, checks: bank.foundationChecks,
+      learningGroups: learning.p1LearningGroups, questionTranslations: learning.p1QuestionTranslations,
+    }
+  },
+  p3: () => import('./foundation/p3-chapters').then(module => ({ chapters: module.p3Chapters })),
+  s1: () => import('./foundation/s1-chapters').then(module => ({ chapters: module.s1Chapters })),
+  ig0580: () => import('./foundation/ig0580-chapters').then(module => ({ chapters: module.ig0580Chapters })),
+}
+function foundationPracticeFor(course: FoundationCourse) {
+  return lazy(async () => {
+    const [{ FoundationPractice }, bank] = await Promise.all([
+      import('./foundation/FoundationPractice'), loadFoundationBank[course](),
+    ])
+    return {
+      default: (props: FoundationRouteProps) => <FoundationPractice {...props} course={course} {...bank} />,
+    }
+  })
+}
+const foundationPractices = {
+  p1: foundationPracticeFor('p1'), p3: foundationPracticeFor('p3'), s1: foundationPracticeFor('s1'),
+  ig0580: foundationPracticeFor('ig0580'),
+}
 
 const pages = [
   ['home', 'Home', '首页'], ['academy', 'Academy', '课程'],
   ['practice', 'Practice', '练习'], ['math-lab', 'Math Lab', '数学实验室'], ['library', 'Resource Library', '资源库'],
   ['about', 'About', '学术主页'],
 ]
-const tasks = practiceTopics.flatMap(topic => topic.tasks)
-const storageKey = 'mushroom:p1:' + bank.version
+const standardRoutes = new Set([...pages.map(([id]) => id), 'teacher', 'past-papers', 'p3', 'p3-vectors'])
+const foundationDirectory = '#foundation/p1'
+const p3FoundationDirectory = '#foundation/p3'
+const s1FoundationDirectory = '#foundation/s1'
+const ig0580FoundationDirectory = '#foundation/ig0580'
 const syllabus = 'https://www.cambridgeinternational.org/Images/697427-2026-2027-syllabus.pdf'
 const studyNotes = [
-  { course: '9709 · P1', files: [
+  { course: '9709 · P1', practiceHref: foundationDirectory, files: [
     ['p1-chapters-1-9.pdf', 'Chapters 1–9 · 29 pages', '第 1–9 章 · 29 页'],
   ] },
-  { course: '9709 · P3', files: [
+  { course: '9709 · P3', practiceHref: p3FoundationDirectory, files: [
     ['p3-chapters-1-11.pdf', 'Chapters 1–11 · 69 pages', '第 1–11 章 · 69 页'],
   ] },
-  { course: '9709 · M1', files: [
+  { course: '9709 · M1', practiceHref: '#m1', files: [
     ['m1-chapters-1-9.pdf', 'Chapters 1–9 · 37 pages', '第 1–9 章 · 37 页'],
   ] },
-  { course: '0580 · Extended', files: [
+  { course: '0580 · Extended', practiceHref: ig0580FoundationDirectory, files: [
     ['Number', '数与运算'], ['Algebra and graphs', '代数与图像'], ['Coordinate geometry', '坐标几何'],
     ['Geometry', '几何'], ['Mensuration', '度量'], ['Trigonometry', '三角学'],
     ['Transformations and vectors', '变换与向量'], ['Probability', '概率'], ['Statistics', '统计'],
@@ -54,92 +91,169 @@ const homeworkSolutions = [
   ] },
 ] as const
 
-function readProgress(): string[] {
-  try {
-    const data: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '[]')
-    return Array.isArray(data) ? tasks.filter(task => data.includes(task.id)).map(task => task.id) : []
-  } catch { return [] }
-}
+type Navigation = { page: string; origin?: { page: string; scroll: number }; restoreScroll?: number }
 
-function App() {
-  const [page, setPage] = useState(location.hash.slice(1) || 'home')
-  const practiceTopic = practiceTopics.find(topic => topic.id === page)
-  const labMode = vectorMode(page)
-  const [zh, setZh] = useState(false)
-  const [progress, setProgress] = useState(readProgress)
-  const t = (en: string, cn: string) => zh ? cn : en
+// Keep unsent work mounted during a lab visit, even when switching 3D scenes.
+function useNavigation() {
+  const [view, setView] = useState<Navigation>(() => ({ page: location.hash.slice(1) || 'home' }))
   useEffect(() => {
     function navigate() {
-      setPage(location.hash.slice(1) || 'home')
-      window.scrollTo(0, 0)
+      const page = location.hash.slice(1) || 'home'
+      const scroll = window.scrollY
+      const lab = page === 'function-lab' || getPracticeGraph(page) || vectorMode(page) || isVectorExplore(page)
+      setView(previous => {
+        const study = foundationCourseForRoute(previous.page) || isP1LearningRoute(previous.page) ||
+          previous.page === 'library' || practiceTopicCatalog.some(topic => topic.id === previous.page)
+        const origin = study ? { page: previous.page, scroll } : previous.origin
+        return { page, origin: lab ? origin : undefined, restoreScroll: previous.origin?.page === page ? previous.origin.scroll : 0 }
+      })
     }
     window.addEventListener('hashchange', navigate)
     return () => window.removeEventListener('hashchange', navigate)
   }, [])
+  useLayoutEffect(() => {
+    if (view.restoreScroll !== undefined) window.scrollTo(0, view.restoreScroll)
+  }, [view])
+  return view
+}
+
+function App() {
+  const { page, origin } = useNavigation()
+  const studyPage = origin?.page ?? page
+  const backHref = origin && '#' + origin.page
+  const practiceTopic = practiceTopicCatalog.find(topic => topic.id === studyPage)
+  const labMode = vectorMode(page)
+  const exploringVectors = isVectorExplore(page)
+  const practiceGraph = getPracticeGraph(page)
+  const drawingFunctions = page === 'function-lab' || Boolean(practiceGraph)
+  const motionPage = isMechanicsRoute(page)
+  const learningPage = isP1LearningRoute(page)
+  const foundationRoute = foundationCourseForRoute(studyPage) || isP1LearningRoute(studyPage) ? studyPage : undefined
+  const foundationCourse = foundationCourseForRoute(foundationRoute ?? '') ?? 'p1'
+  const FoundationPractice = foundationPractices[foundationCourse]
+  const lastQuestion = page === 'home' ? readLastFoundationQuestion() : null
+  const lastP3Question = page === 'p3' ? readLastFoundationQuestion('p3') : null
+  const knownRoute = standardRoutes.has(page) || practiceTopic || foundationRoute ||
+    labMode || exploringVectors || drawingFunctions || motionPage
+  const practiceHome = motionPage ? '#m1'
+    : foundationCourse === 'ig0580' ? ig0580FoundationDirectory
+    : foundationCourse === 's1' ? s1FoundationDirectory
+    : foundationCourse === 'p3' || page === 'p3' || page === 'p3-vectors' ? p3FoundationDirectory : foundationDirectory
+  const [zh, setZh] = useState(() => new URLSearchParams(window.location.search).get('lang') === 'zh')
+  const t = (en: string, cn: string) => zh ? cn : en
   useEffect(() => { document.documentElement.lang = zh ? 'zh-CN' : 'en' }, [zh])
-  function complete(id: string) {
-    const next = [...new Set([...progress, id])]
-    setProgress(next)
-    try { localStorage.setItem(storageKey, JSON.stringify(next)) } catch { /* Session progress is still available. */ }
-  }
 
   return <>
     <header><div className="nav">
       <a className="brand" href="#home"><img className="logo" src={mushroomMark} alt="" width="40" height="40" /><span>Mushroom Lab</span></a>
       <nav aria-label={t('Main navigation', '主导航')}>{pages.map(([id,en,cn]) =>
-        <a key={id} href={'#'+id} aria-current={page === id || (id === 'practice' && practiceTopic) ? 'page' :
-          (id === 'math-lab' && labMode) || (id === 'academy' && (page === 'p3' || page === 'p3-vectors')) ? 'location' : undefined}>{t(en,cn)}</a>)}</nav>
+        <a key={id} href={id === 'practice' ? practiceHome : '#' + id}
+          aria-current={page === id || (id === 'practice' && !origin && (practiceTopic || (foundationRoute && !learningPage) || motionPage)) ? 'page' :
+          (id === 'math-lab' && (labMode || exploringVectors || drawingFunctions)) ||
+          (id === 'academy' && (learningPage || page === 'p3' || page === 'p3-vectors')) ? 'location' : undefined}>{t(en,cn)}</a>)}</nav>
       <button className="language" onClick={() => setZh(!zh)} lang={zh ? 'en' : 'zh-CN'}>{zh ? 'English' : '中文'}</button>
     </div></header>
+    <StudyLanguage.Provider value={zh && page !== 'teacher' ? studySubject(page) : null}>
     <main>
     {page === 'home' && <>
       <section className="hero">
         <div><p className="eyebrow">{t('Independent mathematics education', '国际课程数学学习平台')}</p>
-        <h1>{t('Explore Mathematics Differently.', '用不同的方式探索数学。')}</h1>
-        <p>{t('Explore international mathematics through guided practice, worked solutions and teaching resources by Bowen Wei.', '跟随 Bowen Wei 的分步练习、完整解析与教学资源，探索国际课程数学。')}</p>
-        <div className="actions"><a className="button" href="#practice">{t('Start P1 practice', '开始 P1 练习')} →</a><a href="#academy">{t('Browse courses', '浏览课程')}</a></div></div>
-        <div className="plot" aria-hidden="true"><div className="plot-label">P1 / FUNCTIONS</div><div className="curves"><i></i><i></i></div><div className="formula">f(x) → f(x − 3)</div></div>
+        <h1>{t('Explore Mathematics', '用不同的方式')} <em>{t('Differently.', '探索数学。')}</em></h1>
+        <p><StudyTerms>{t('Learn one skill at a time with worked examples, practice and interactive graphs for Cambridge IGCSE and A Level.',
+          '从一个知识点开始，学例题、做练习，用图像验证想法。适用于 Cambridge IGCSE 和 A Level 数学。')}</StudyTerms></p>
+        <div className="actions">
+          <a className="button" href={lastQuestion?.href ?? foundationDirectory}>
+            {lastQuestion ? t('Continue P1 practice', '继续 P1 练习') : t('Start P1 practice', '开始 P1 练习')} →
+          </a>
+          <a href={p1StudyHome}>{t('P1 self-study', 'P1 自学')}</a>
+          {lastQuestion ? <a href={foundationDirectory}>{t('Choose a chapter', '选择章节')}</a>
+            : <a href="#academy">{t('Browse courses', '浏览课程')}</a>}
+        </div>
+        {lastQuestion && <p className="hero-resume"><StudyTerms>{t(...lastQuestion.chapter)}</StudyTerms> · <StudyTerms>{t(...lastQuestion.section)}</StudyTerms> · <StudyTerms>{t(...lastQuestion.question)}</StudyTerms></p>}
+        </div>
+        <LabEntrances t={t} />
       </section>
-      <section className="cards">{[['academy','Academy','课程中心','Explore the international mathematics curriculum.','查看国际课程数学目录。'],['library','Resource Library','资源库','Review transformation rules and worked examples.','复习图像变换规则与例题。'],['about','Academic Portfolio','学术主页','Meet Bowen Wei, the teacher behind Mushroom Lab.','了解 Mushroom Lab 创办人 Bowen Wei。']].map(([id,en,cn,desc,cd]) =>
+      <section className="cards home-links">{[['academy','Academy','课程中心','Choose a course and chapter.','按课程和章节开始学习。'],['library','Resource Library','资源库','Study notes and homework solutions.','查看知识点讲义与作业详解。'],['about','Academic Portfolio','学术主页','Meet Bowen Wei, founder of Mushroom Lab.','了解 Mushroom Lab 创办人 Bowen Wei。']].map(([id,en,cn,desc,cd]) =>
         <a className="card" key={id} href={'#'+id}><h2>{t(en,cn)}</h2><p>{t(desc,cd)}</p><span aria-hidden="true">↗</span></a>)}</section>
     </>}
-    {page === 'academy' && <><h1>{t('Mushroom Academy','课程中心')}</h1><div className="cards">
-      <article className="card"><p className="eyebrow">9709</p><h2>AS &amp; A Level Mathematics</h2><p>Pure Mathematics 1</p>
-        <ul>
-          {practiceTopics.filter(topic => topic.id !== 'practice').map(topic => <li key={topic.id}>
-            <a href={'#'+topic.id}>{t(topic.title[0], topic.title[1])}</a> · {topic.exercises.length}
-          </li>)}
-          <li><a href="#practice">{t('Functions & Transformations', '函数与图像变换')}</a></li>
-        </ul>
-        <p><a href={syllabus}>{t('Official syllabus','官方考纲')}</a></p><p>{t('Planned modules','规划模块')} · M1 / S1</p></article>
-      <a className="card" href="#p3"><p className="eyebrow">9709 · P3</p><h2>Pure Mathematics 3</h2>
-        <p>{t('Chapter 9 · Vectors', '第九章 · 向量')}</p></a>
-      <article className="card"><p className="eyebrow">0580</p><h2>IGCSE Mathematics</h2><p>{t('Planned course','规划课程')}</p></article>
+    {page === 'academy' && <div className="academy">
+      <div className="academy-title">
+        <h1 className="practice-title">{t('Mushroom Academy','课程中心')}</h1>
+        <a href={syllabus}>{t('9709 official syllabus', '9709 官方考纲')} ↗</a>
+      </div>
+      <div className="academy-pure">
+        <article className="card">
+          <p className="eyebrow">9709 · P1</p><h2>Pure Mathematics 1</h2>
+          <LabCard tool="graph" t={t} compact />
+          <a href={p1StudyHome}>{t('Self-study · Chapters 1–9', '按知识点自学 · 第 1–9 章')}</a>
+          <a href={foundationDirectory}>{t('Foundation Practice · Chapters 1–9', '基础练习 · 第 1–9 章')}</a>
+          <details>
+            <summary>{t('More practice by topic', '更多分专题练习')}</summary>
+            <ul>
+              {practiceTopicCatalog.map(topic => <li key={topic.id}>
+                <a href={'#'+topic.id}><StudyTerms passive english={topic.title[0]}>{t(...topic.title)}</StudyTerms></a> · {topic.exerciseCount}
+              </li>)}
+            </ul>
+          </details>
+        </article>
+        <article className="card">
+          <p className="eyebrow">9709 · P3</p><h2>Pure Mathematics 3</h2>
+          <LabCard tool="vector" t={t} compact />
+          <a href="#p3-vectors"><StudyTerms passive>{t('Chapter 9 · Vector demonstrations', '第九章 · 向量课堂演示')}</StudyTerms></a>
+          <a href={p3FoundationDirectory}>{t('Foundation Practice · Chapters 1–11', '基础练习 · 第 1–11 章')}</a>
+          <a href="#p3">{t('P3 course page', 'P3 课程页')} →</a>
+        </article>
+      </div>
+      <div className="cards academy-other">
+      <a className="card" href="#m1"><p className="eyebrow">9709 · M1</p><h2><StudyTerms passive english="Mechanics">{t('Mechanics', '力学')}</StudyTerms></h2>
+        <p><StudyTerms passive>{t('Chapters 1–4 practice with motion graphs and force diagrams', '第 1–4 章练习，配有运动图像和受力图')}</StudyTerms></p></a>
+      <a className="card" href={s1FoundationDirectory}><p className="eyebrow">9709 · S1</p>
+        <h2><StudyTerms passive english="Probability & Statistics 1">{t('Probability & Statistics 1', '概率与统计 1')}</StudyTerms></h2>
+        <p><StudyTerms passive>{t('Data, probability and distributions', '数据分析、概率与概率分布')}</StudyTerms></p></a>
+      <a className="card" href={ig0580FoundationDirectory}><p className="eyebrow">0580 · Extended</p>
+        <h2>{t('IGCSE Mathematics', 'IGCSE 数学')}</h2>
+        <p>{t('Practice by topic across all nine Extended syllabus chapters', '按 Extended 考纲的九个专题分节练习')}</p>
+      </a>
       <article className="card"><p className="eyebrow">9231</p><h2>Further Mathematics</h2><p>{t('Planned course','规划课程')}</p></article>
-    </div></>}
+      </div>
+    </div>}
     {page === 'p3' && <>
       <p><a href="#academy">{t('Academy', '课程中心')}</a></p><h1 className="practice-title">Pure Mathematics 3</h1>
-      <div className="cards"><a className="card" href="#p3-vectors"><h2>{t('Chapter 9 · Vectors', '第九章 · 向量')}</h2></a></div>
+      {lastP3Question && <p><a href={lastP3Question.href}>{t('Continue P3 practice', '继续 P3 练习')}</a> · <StudyTerms>{t(...lastP3Question.question)}</StudyTerms></p>}
+      <div className="cards">
+        <a className="card" href={p3FoundationDirectory}><h2>{t('Foundation Practice', '基础练习')}</h2>
+          <p>{t('Practise by chapter and skill.', '按章节和知识点练习。')}</p></a>
+        <a className="card" href="#p3-vectors"><h2><StudyTerms passive>{t('Chapter 9 · Vectors', '第九章 · 向量')}</StudyTerms></h2>
+          <p>{t('Explore the four classroom demonstrations.', '查看四个课堂演示场景。')}</p></a>
+        <LabCard tool="vector" t={t} compact />
+      </div>
     </>}
     {page === 'p3-vectors' && <>
-      <p><a href="#p3">Pure Mathematics 3</a></p><h1 className="practice-title">{t('Chapter 9 · Vectors', '第九章 · 向量')}</h1>
-      <div className="cards">{vectorScenes.map(scene =>
-        <a className="card" key={scene.mode} href={vectorRoute(scene.mode)}><h2>{t(scene.title[0], scene.title[1])}</h2></a>)}</div>
+      <p><a href="#p3">Pure Mathematics 3</a></p><h1 className="practice-title"><StudyTerms passive>{t('Chapter 9 · Vectors', '第九章 · 向量')}</StudyTerms></h1>
+      <div className="cards">
+        <a className="card" href={p3FoundationDirectory + '/9'}><h2><StudyTerms passive>{t('Vector practice', '向量练习')}</StudyTerms></h2></a>
+        <a className="card" href={vectorExploreRoute}><h2>{t('Free explorer', '自由探索')}</h2></a>
+        {vectorScenes.map(scene => <a className="card" key={scene.mode} href={vectorRoute(scene.mode)}><h2><StudyTerms passive english={scene.title[0]}>{t(scene.title[0], scene.title[1])}</StudyTerms></h2></a>)}
+      </div>
     </>}
     {page === 'math-lab' && <>
       <h1 className="practice-title">{t('Math Lab', '数学实验室')}</h1>
-      <div className="cards"><a className="card" href={vectorRoute('line')}><h2>{t('3D Vectors', '三维向量')}</h2>
-        <p>{t('Explore points, vectors and lines in three dimensions.', '在三维空间探索点、向量和直线。')}</p></a></div>
+      <LabEntrances t={t} />
     </>}
-    {labMode && <Suspense fallback={<p role="status">{t('Loading Vector Lab…', '正在载入向量实验室…')}</p>}><VectorLab mode={labMode} t={t} onToggleLanguage={() => setZh(value => !value)} /></Suspense>}
-    {page === 'library' && <>
+    {drawingFunctions && <Suspense fallback={<p role="status">{t('Loading function graphs…', '正在载入函数绘图…')}</p>}>
+      <FunctionLab key={practiceGraph?.questionId ?? 'free'} t={t} practice={practiceGraph} backHref={backHref} />
+    </Suspense>}
+    {labMode && <Suspense fallback={<p role="status">{t('Loading Vector Lab…', '正在载入向量实验室…')}</p>}><VectorLab mode={labMode} t={t} backHref={backHref} onToggleLanguage={() => setZh(value => !value)} /></Suspense>}
+    {exploringVectors && <Suspense fallback={<p role="status">{t('Loading Vector Lab…', '正在载入向量实验室…')}</p>}><VectorExplore t={t} backHref={backHref} /></Suspense>}
+    {studyPage === 'library' && <div hidden={!!origin}>
       <h1>{t('Resource Library','教学资源库')}</h1>
       <section className="cards study-notes" aria-label={t('Downloadable study notes', '可下载知识点整理')}>
-        {studyNotes.map(({course, files}) => <article className="card" key={course}>
-          <h2>{course}</h2>
-          <ul>{files.map(([filename, en, cn]) => <li key={filename}>
-            <a href={import.meta.env.BASE_URL + 'study-notes/' + filename}>{t(en, cn)} (PDF)</a>
+        {studyNotes.map(notes => <article className="card" key={notes.course}>
+          <h2>{notes.course}</h2>
+          <ul>{notes.files.map(([filename, en, cn]) => <li key={filename}>
+            <a href={import.meta.env.BASE_URL + 'study-notes/' + filename}><StudyTerms passive>{t(en, cn)}</StudyTerms> (PDF)</a>
           </li>)}</ul>
+          {'practiceHref' in notes && <a href={notes.practiceHref}>{t('Go to practice', '进入练习')} →</a>}
         </article>)}
       </section>
       <section aria-labelledby="homework-solutions">
@@ -149,121 +263,36 @@ function App() {
           {homeworkSolutions.map(({course, files}) => <article className="card" key={course}>
             <h3>{course}</h3>
             <ul>{files.map(([filename, en, cn]) => <li key={filename}>
-              <a href={import.meta.env.BASE_URL + 'homework-solutions/' + filename}>{t(en, cn)} (PDF)</a>
+              <a href={import.meta.env.BASE_URL + 'homework-solutions/' + filename}><StudyTerms passive>{t(en, cn)}</StudyTerms> (PDF)</a>
             </li>)}</ul>
           </article>)}
         </div>
       </section>
-      <article className="card reading function-notes">
-        <p className="eyebrow">9709 / P1 / 1.2</p>
-        <h2>{t('Functions revision notes','函数复习笔记')}</h2>
-        {functionNotes.map(note => <section key={note.title[0]}>
-          <h3>{note.title[zh ? 1 : 0]}</h3>
-          <p><MathText value={note.rule[zh ? 1 : 0]} /></p>
-          <p><MathText value={note.example[zh ? 1 : 0]} /></p>
-        </section>)}
-        <a className="button" href="#practice">{t('Practise this topic','练习这一专题')} →</a>
-      </article>
-    </>}
+      <Suspense fallback={<p role="status">{t('Loading revision notes…', '正在载入复习笔记…')}</p>}>
+        <FunctionRevisionNotes t={t} />
+      </Suspense>
+    </div>}
     {page === 'about' && <><p className="eyebrow">{t('Academic Portfolio','学术主页')}</p><h1>Bowen Wei</h1><article className="card reading"><h2>{t('Education','教育背景')}</h2><p>University of Manchester · Mathematics with Financial Mathematics</p><h2>{t('Teaching & curriculum','教学与课程开发')}</h2><p>{t('International mathematics teaching, curriculum development and mathematics teaching leadership.', '国际课程数学教学、课程开发与数学教研管理。')}</p></article></>}
-    {practiceTopic && <Practice key={practiceTopic.id} topicId={practiceTopic.id} t={t} progress={progress} complete={complete}
-      exercises={practiceTopic.exercises} topicTasks={practiceTopic.tasks} title={t(practiceTopic.title[0], practiceTopic.title[1])} />}
+    {practiceTopic && <div hidden={!!origin}><Suspense fallback={<p role="status">{t('Loading practice…', '正在载入练习…')}</p>}>
+      <LegacyPractice topicId={practiceTopic.id} t={t} />
+    </Suspense></div>}
+    {foundationRoute && <div hidden={!!origin}>
+      <Suspense fallback={<p role="status">{learningPage ? t('Loading lessons…', '正在载入知识点…') : t('Loading practice…', '正在载入练习…')}</p>}>
+        <FoundationPractice key={foundationCourse} route={foundationRoute} t={t} />
+      </Suspense>
+    </div>}
+    {motionPage && <Suspense fallback={<p role="status">{t('Loading mechanics practice…', '正在载入力学习题…')}</p>}>
+      <MotionPractice page={page} t={t} />
+    </Suspense>}
     {page === 'past-papers' && <p><a href="#library">{t('Return to Resource Library','返回教学资源库')}</a></p>}
-    {page === 'teacher' && <TeacherEditor t={t} preview={(task, context) =>
-      <Question key={JSON.stringify(task)} task={task} context={context} t={t} onCorrect={() => {}} />} />}
-    {page !== 'teacher' && page !== 'past-papers' && page !== 'p3' && page !== 'p3-vectors' && !labMode && !practiceTopic && !pages.some(([id]) => page === id) && <><h1>{t('Page unavailable','页面无法访问')}</h1><a href="#home">{t('Return home','返回首页')}</a></>}
+    {page === 'teacher' && <Suspense fallback={<p role="status">{t('Loading the question builder…', '正在载入题目编辑器…')}</p>}>
+      <TeacherPractice t={t} />
+    </Suspense>}
+    {!knownRoute && <><h1>{t('Page unavailable','页面无法访问')}</h1><a href="#home">{t('Return home','返回首页')}</a></>}
     </main>
+    </StudyLanguage.Provider>
     <footer><strong>Mushroom Lab</strong><a href="#teacher">{t('Question Builder','教师题目编辑器')}</a><span>{t('Explore Mathematics Differently.','蘑菇数学实验室')}</span></footer>
   </>
-}
-
-type PracticeProps = { t: (en: string, cn: string) => string; progress: string[]; complete: (id: string) => void }
-function Practice({ t, progress, complete, exercises, topicTasks, title, topicId }: PracticeProps & {
-  exercises: Exercise[]; topicTasks: Task[]; title: string; topicId: string
-}) {
-  const [index, setIndex] = useState(() => Math.max(0, topicTasks.findIndex(task => !progress.includes(task.id))))
-  const task = topicTasks[index]
-  const exercise = exercises.find(item => item.tasks.some(step => step.id === task.id))!
-  const exerciseStart = topicTasks.findIndex(step => step.id === exercise.tasks[0].id)
-  const completedCount = topicTasks.filter(step => progress.includes(step.id)).length
-  return <>
-    <div className="practice-heading">
-      <a href="#academy">{t('Academy','课程中心')}</a><span> / Cambridge 9709 / Pure Mathematics 1</span>
-      <h1 className="practice-title">{title}</h1>
-      <label className="exercise-picker" style={{ maxWidth: 420 }}>{t('P1 chapter', 'P1 章节')}
-        <select value={topicId} onChange={event => { location.hash = event.target.value }}>
-          {practiceTopics.map(topic => <option key={topic.id} value={topic.id}>{t(topic.title[0], topic.title[1])}</option>)}
-        </select>
-      </label>
-    </div>
-    <div className="practice-layout">
-      <aside className="card"><p>{t('Progress','学习进度')} · {completedCount}/{topicTasks.length}</p>
-      <progress aria-label={t('Progress','学习进度')} value={completedCount} max={topicTasks.length} />
-      <label className="exercise-picker">{t('Exercise','选择练习')}
-        <select value={exercise.id} onChange={event => {
-          const selected = exercises.find(item => item.id === event.target.value)
-          if (selected) setIndex(topicTasks.findIndex(step => step.id === selected.tasks[0].id))
-        }}>
-          {exercises.map((item, position) => <option key={item.id} value={item.id}>
-            {position + 1}. {item.title}{item.tasks.every(step => progress.includes(step.id)) ? ' ✓' : ''}
-          </option>)}
-        </select>
-      </label></aside>
-      <Question key={task.id} task={task} context={exercise.context} step={exercise.tasks.length > 1 ? (index-exerciseStart+1) + '/' + exercise.tasks.length : undefined}
-        diagram={exercise.id === 'p1-cg-07' && <ChordOfContactDiagram label={t('Two tangents from T touch the circle at A and B. C is the centre.', '从圆外点 T 引两条切线，切点为 A 和 B，圆心为 C。')} />}
-        t={t} onCorrect={() => complete(task.id)} previous={index > 0 ? () => setIndex(index-1) : undefined}
-        next={index < topicTasks.length-1 ? () => setIndex(index+1) : undefined} />
-    </div>
-    <p className="muted">{t('Progress measures completed practice tasks. Cambridge exam grades use separate assessment criteria.','进度记录已完成的练习任务。Cambridge 考试使用独立的评分标准。')}</p>
-  </>
-}
-
-function Question({ task, context, step, diagram, t, onCorrect, previous, next }: {
-  task: typeof tasks[number]; context?: string; step?: string; diagram?: ReactNode; t: PracticeProps['t'];
-  onCorrect: () => void; previous?: () => void; next?: () => void
-}) {
-  const [response, setResponse] = useState<number[]>([])
-  const [number, setNumber] = useState('')
-  const [vector, setVector] = useState<[string, string]>(['', ''])
-  const [feedback, setFeedback] = useState<'ready'|'correct'|'retry'|'missing'>('ready')
-  const answer = task.answer
-  function submit(event: FormEvent) {
-    event.preventDefault()
-    const result = grade(answer, answer.type === 'vector' ? vector : answer.type === 'number' ? number : response)
-    setFeedback(result === null ? 'missing' : result ? 'correct' : 'retry')
-    if (result) onCorrect()
-  }
-  return <article className="card question">
-    <p className="eyebrow">{step ? t('Guided practice · Step ', '分步练习 · 步骤 ') + step : t('Guided practice','引导练习')}</p>
-    {context && <p><MathText value={context} translate /></p>}
-    {diagram}
-    <form onSubmit={submit}><fieldset><legend><MathText value={task.prompt} translate /></legend>
-      {answer.type === 'vector'
-        ? <div className="vector-entry">
-            <p>{t('Translation by the vector','平移向量')}</p>
-            <div className="column-vector">
-              <input aria-label={t('Horizontal displacement','水平位移')} autoComplete="off" value={vector[0]} onChange={event => {setVector([event.target.value, vector[1]]); setFeedback('ready')}} />
-              <input aria-label={t('Vertical displacement','竖直位移')} autoComplete="off" value={vector[1]} onChange={event => {setVector([vector[0], event.target.value]); setFeedback('ready')}} />
-            </div>
-          </div>
-        : answer.type === 'number'
-        ? <label className="numeric">{t('Enter a number or fraction','输入数值或分数')}<input value={number} onChange={event => {setNumber(event.target.value); setFeedback('ready')}} /></label>
-        : answer.choices.map((choice, i) => <label className="choice" key={choice}>
-            <input name="answer" type={answer.type === 'single' ? 'radio' : 'checkbox'} checked={response.includes(i)}
-              onChange={event => {setFeedback('ready'); setResponse(answer.type === 'single' ? [i] : event.target.checked ? [...response,i] : response.filter(value => value !== i))}} />
-            <MathText value={choice} />
-          </label>)}</fieldset>
-      <div className="actions"><button className="button" type="submit">{t('Check answer','检查答案')}</button>
-        {previous && <button type="button" onClick={previous}>{t('Previous','上一步')}</button>}
-        {next && <button type="button" onClick={next}>{t('Next','下一步')} →</button>}</div>
-    </form>
-    <div aria-live="polite">{feedback === 'correct' && <div className="feedback"><strong>{t('Correct','回答正确')}</strong><p><MathText value={task.solution} /></p>{task.signGraph && <SignGraph graph={task.signGraph} />}</div>}
-    {feedback === 'retry' && <p className="feedback retry"><strong>{t('Try again','再试一次')}</strong> · {task.misconception}</p>}
-    {feedback === 'missing' && <p className="feedback retry">{answer.type === 'vector'
-      ? t('Enter a valid number in both rows of the column vector.','请在列向量的上下两行分别输入有效数值。')
-      : t('Enter a valid answer or select an option.','请输入有效答案或选择选项。')}</p>}</div>
-    {feedback !== 'correct' && <details><summary>{t('Worked solution','完整解析')}</summary><p><MathText value={task.solution} /></p>{task.signGraph && <SignGraph graph={task.signGraph} />}</details>}
-  </article>
 }
 
 createRoot(document.getElementById('root')!).render(<App />)

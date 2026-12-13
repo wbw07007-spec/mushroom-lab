@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { bank } from './content/questions'
 import type { Answer, Exercise, Task } from './content/questions'
+import { findNotationIssue } from './practice-notation'
 import { draftsKey, isExercise, parseDraft, readDrafts } from './teacher-drafts'
 
 type Props = {
@@ -62,7 +63,15 @@ export function TeacherEditor({ t, preview }: Props) {
       setExercise({ ...exercise, tasks: next })
       setIndex(index < 0 ? next.length - 1 : index)
     }
-    setMessage(save ? t('Step saved to this draft.', '步骤已保存到当前草稿。') : '')
+    const text = [exercise.context ?? '', candidate.prompt, candidate.solution, candidate.misconception,
+      ...('choices' in candidate.answer ? candidate.answer.choices : [])]
+    const hasNotationIssue = text.some(value => Boolean(findNotationIssue(value)))
+    const saved = save ? t('Step saved to this draft.', '步骤已保存到当前草稿。') : ''
+    const notice = hasNotationIssue ? t(
+      'Check the math in the preview. Wrap formulas in dollar signs and use the fraction and root commands shown above.',
+      '请检查下方预览的数学排版。公式用美元符号包裹，分数和根式按上方示例输入。',
+    ) : ''
+    setMessage([saved, notice].filter(Boolean).join(' '))
   }
 
   function exportDraft() {
@@ -149,6 +158,10 @@ export function TeacherEditor({ t, preview }: Props) {
         <label>{t('Step ID', '步骤 ID')}<input value={task.id} onChange={event => setTask({ ...task, id: event.target.value })} /></label>
         <label>{t('Skill', '技能')}<input value={task.skill} onChange={event => setTask({ ...task, skill: event.target.value })} /></label>
         <label>{t('Question (wrap LaTeX in dollar signs)', '题干（用美元符号包裹 LaTeX）')}<textarea value={task.prompt} onChange={event => setTask({ ...task, prompt: event.target.value })} /></label>
+        <small>{t('Use stacked fractions, square-root signs and superscripts in student-facing text.',
+          '题干、选项和解析中的分数、根式和指数请按以下格式输入。')}{' '}
+          <code>{String.raw`$\frac{a}{b}$`}</code>{' '}<code>{String.raw`$\sqrt{x+1}$`}</code>{' '}<code>{'$x^{2}$'}</code>
+        </small>
         <label>{t('Answer type', '答案类型')}<select value={task.answer.type} onChange={event => {
           const type = event.target.value
           const answer: Answer = type === 'single' || type === 'multiple' ? { type, choices: [], correct: [] }

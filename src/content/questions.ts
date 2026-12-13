@@ -4,7 +4,10 @@ export type Answer = { type: 'single' | 'multiple'; choices: string[]; correct: 
 export type Task = {
   id: string; skill: string; difficulty: 'foundation' | 'standard'; prompt: string;
   answer: Answer; solution: string; misconception: string;
-  signGraph?: { roots: [number, number]; labels: [string, string]; variable: string; quantity?: string; region: 'inside' | 'outside' };
+  signGraph?: {
+    roots: [number, number]; labels: [string, string]; variable: string; quantity?: string;
+    region: 'inside' | 'outside'; opensDown?: boolean; includeRoots?: boolean;
+  };
 }
 export type Exercise = { id: string; title: string; context?: string; tasks: Task[] }
 
@@ -134,8 +137,8 @@ export const bank = {
     { id: 'horizontal-stretch', title: 'Horizontal stretches', context: 'The point $(6,-2)$ lies on $y=f(x)$. Consider $y=f(3x)$.', tasks: [
       { id: 'horizontal-scale-factor', skill: 'Describe the direction and scale factor of a stretch', difficulty: 'standard',
         prompt: 'Describe the single transformation.',
-        answer: { type: 'single', choices: ['Stretch by scale factor $3$ parallel to the $x$-axis.', 'Stretch by scale factor $\\frac13$ parallel to the $x$-axis.', 'Stretch by scale factor $3$ parallel to the $y$-axis.'], correct: [1] },
-        solution: 'To keep the same output at an original input $a$, solve $3x=a$. Thus the new horizontal coordinate is $a/3$. This is a stretch of scale factor $\\frac13$ parallel to the $x$-axis.',
+        answer: { type: 'single', choices: ['Stretch by scale factor $3$ parallel to the $x$-axis.', 'Stretch by scale factor $\\frac{1}{3}$ parallel to the $x$-axis.', 'Stretch by scale factor $3$ parallel to the $y$-axis.'], correct: [1] },
+        solution: 'To keep the same output at an original input $a$, solve $3x=a$. Thus the new horizontal coordinate is $\\frac{a}{3}$. This is a stretch of scale factor $\\frac{1}{3}$ parallel to the $x$-axis.',
         misconception: 'Multiplying the input by 3 divides each corresponding horizontal coordinate by 3.' },
       { id: 'horizontal-mapped-point', skill: 'Map a point under horizontal scaling', difficulty: 'foundation',
         prompt: 'Find the $x$-coordinate of the corresponding point.',
@@ -171,28 +174,3 @@ export const bank = {
     ] },
   ] satisfies Exercise[],
 }
-
-export const glossary: Record<string, string> = {
-  'column vector': '列向量。平移向量上方写水平位移，下方写竖直位移。',
-  'translation vector': '平移向量。每个分量表示对应坐标的改变量。',
-  'corresponding point': '对应点。对原图上的点应用同一组变换后得到的点。',
-  'minimum value': '最小值。题目要求的是最小的函数输出。',
-  'translation': '平移。图像上的每个点沿同一方向移动相同距离。',
-  'domain': '定义域。函数允许的所有输入值。',
-  'reflected': '反射。图像关于指定轴或直线作镜像变换。',
-  'real': '实数。',
-  'position vector': '位置向量。起点是原点，终点是所描述的点。',
-  'displacement vector': '位移向量。用终点的位置向量减去起点的位置向量。',
-  'direction vector': '方向向量。非零向量，确定直线的方向。',
-  'scalar multiple': '数乘。把向量的每个分量乘以同一个数。',
-  'zero vector': '零向量。三个分量都为零，长度为零。',
-  'magnitude': '模。向量的长度。',
-  'parameter': '参数。直线方程中可取任意实数的量。',
-  'coincident': '重合。两条方程描述同一条直线。',
-  'parallel': '平行。方向向量成比例，可能重合或分开。',
-  'intersect': '相交。两条直线有共同点。',
-  'intersecting': '相交。这里指两条不同的直线有一个共同点。',
-  'skew lines': '异面直线。两条既不平行也不相交的空间直线。',
-  'projection': '投影。沿指定方向观察时，在平面上的图像。',
-}
-

@@ -1,0 +1,329 @@
+main:has(> .fl) {
+  width: min(1440px, calc(100% - 32px));
+  padding-block: clamp(18px, 3vw, 36px);
+}
+
+.fl .practice-title {
+  margin: .12em 0 .55em;
+  font-size: clamp(2rem, 4.3vw, 3.6rem);
+}
+
+.fl-crumb {
+  color: var(--quiet);
+  font-size: .9rem;
+}
+
+.fl-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(290px, 340px);
+  align-items: start;
+  gap: 1rem;
+}
+
+.fl-sidebar {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.fl-panel,
+.fl-graph {
+  padding: clamp(.7rem, 1.5vw, 1.15rem);
+}
+
+.fl-graph-bar,
+.fl-panel-title,
+.fl-graph-actions,
+.fl-row-actions {
+  display: flex;
+  gap: .4rem;
+  align-items: center;
+}
+
+.fl-graph-bar,
+.fl-panel-title {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-bottom: .55rem;
+}
+
+.fl-graph-bar > span,
+.fl-caption {
+  color: var(--quiet);
+  font-size: .85rem;
+}
+
+.fl-graph-bar button,
+.fl-panel button {
+  min-height: 40px;
+  padding: .34rem .6rem;
+}
+
+.fl-graph-actions button[aria-label],
+.fl-row-actions button {
+  min-width: 40px;
+}
+
+.fl-canvas {
+  display: block;
+  width: 100%;
+  height: clamp(380px, 64dvh, 710px);
+  border: 1px solid #d8ded3;
+  border-radius: 12px;
+  background: #fffefa;
+  touch-action: none;
+  cursor: grab;
+}
+
+.fl-canvas:active {
+  cursor: grabbing;
+}
+
+.fl-canvas:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.fl-panel h2 {
+  margin: 0;
+  font-size: 1.38rem;
+}
+
+.fl-panel-title:last-child {
+  margin-bottom: 0;
+}
+
+.fl-function-list {
+  display: grid;
+  gap: .55rem;
+  max-height: 16rem;
+  overflow: auto;
+  padding: .15rem .12rem;
+}
+
+.fl-function-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .4rem;
+}
+
+.fl-function-row .fl-row-actions {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+}
+
+.fl-expression {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: .36rem;
+}
+
+.fl-math-field {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: .12rem .22rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fffefa;
+  color: var(--ink);
+  font-size: 1.05rem;
+  --primary: #316952;
+  --caret-color: #316952;
+  --placeholder-color: #316952;
+}
+
+.fl-math-field:focus-within {
+  outline: 2px solid #5b876f;
+  outline-offset: 1px;
+}
+
+.fl-math-field[aria-invalid='true'] {
+  border-color: #b55e44;
+}
+
+.fl-math-field::part(menu-toggle),
+.fl-math-field::part(virtual-keyboard-toggle) {
+  display: none;
+}
+
+.fl-symbols {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .24rem;
+  align-items: center;
+}
+
+.fl-panel .fl-symbols button {
+  min-height: 38px;
+  padding: .16rem .45rem;
+  touch-action: manipulation;
+}
+
+.fl-symbol {
+  min-width: 37px;
+}
+
+.fl-mode-toggle {
+  margin-inline-start: auto;
+  font-size: .82rem;
+}
+
+.fl-expression-preview,
+.fl-input-status {
+  grid-column: 1 / -1;
+}
+
+.fl-expression-preview {
+  overflow-x: auto;
+  padding: .12rem .4rem;
+  color: var(--quiet);
+}
+
+.fl-function-name {
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.fl input[type='text'],
+.fl select {
+  width: 100%;
+  min-height: 40px;
+  min-width: 0;
+  padding: .35rem .5rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fffefa;
+  color: var(--ink);
+  font: inherit;
+}
+
+.fl input[aria-invalid='true'] {
+  border-color: #b55e44;
+}
+
+.fl-row-actions button[aria-pressed='true'] {
+  background: #e7efe6;
+  border-color: #b8cbbf;
+}
+
+.fl-caption,
+.fl-error {
+  margin: .32rem 0 0;
+  line-height: 1.45;
+}
+
+.fl-error {
+  color: #973c27;
+  font-size: .85rem;
+}
+
+.fl-function-row .fl-error {
+  grid-column: 1 / -1;
+}
+
+.fl-transform-settings,
+.fl-parameters {
+  display: grid;
+  gap: .65rem;
+}
+
+.fl-transform-settings > button {
+  justify-self: start;
+}
+
+.fl-source {
+  display: grid;
+  gap: .2rem;
+  font-size: .9rem;
+}
+
+.fl-formula {
+  margin: 0;
+  font-size: .98rem;
+  overflow-x: auto;
+}
+
+.fl-parameters {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.fl-parameter {
+  display: grid;
+  min-width: 0;
+  gap: .1rem;
+}
+
+.fl-parameter label {
+  display: grid;
+  gap: .2rem;
+  font-size: .85rem;
+}
+
+.fl-parameter input[type='text'] {
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.fl-parameter input[type='range'] {
+  margin: 0;
+  width: 100%;
+  min-height: 30px;
+  accent-color: #316952;
+}
+
+.fl-transform-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem .6rem;
+  padding-top: .45rem;
+  overflow-x: auto;
+  border-top: 1px solid var(--line);
+}
+
+.fl-lesson-key { display: none; }
+.fl-lesson .fl-canvas { height: clamp(330px, calc(100dvh - 365px), 690px); }
+.fl-lesson .practice-title { font-size: clamp(1.75rem, 3vw, 2.75rem); margin-bottom: .35em; }
+@media (max-width: 790px) {
+  .fl-lesson .fl-graph { grid-row: 1; }
+  .fl-lesson .fl-functions-panel { grid-row: 2; }
+  .fl-lesson .fl-canvas { height: clamp(280px, 40dvh, 460px); }
+  .fl-lesson-key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem 1rem;
+    font-size: .94rem;
+    margin-bottom: .6rem;
+  }
+  .fl-lesson-key > span { max-width: 100%; overflow-x: auto; padding-block: .35rem .5rem; }
+  .fl-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .65rem;
+  }
+
+  .fl-sidebar {
+    display: contents;
+  }
+
+  .fl-functions-panel {
+    grid-row: 1;
+  }
+
+  .fl-graph {
+    grid-row: 2;
+  }
+
+  .fl-function-list:not(.fl-paired) {
+    max-height: 11rem;
+  }
+
+  .fl-canvas {
+    height: clamp(280px, 51dvh, 540px);
+  }
+}

@@ -30,15 +30,15 @@ const signGraphs: Record<string, NonNullable<Task['signGraph']>> = {
 }
 
 export const quadratics: Exercise[] = [
-  make(1, 'Tangent to a reciprocal curve', 'A line $y=mx+c$ meets the reciprocal curve $y=9/x$, where $x\\ne0$.', [
-    select(tangent, 'If the line is tangent, express $m$ in terms of $c$.', ['m=c^2/36','m=-c^2/36','m=-c^2/9','m=-36/c^2'], 1,
+  make(1, 'Tangent to a reciprocal curve', 'A line $y=mx+c$ meets the reciprocal curve $y=\\frac{9}{x}$, where $x\\ne0$.', [
+    select(tangent, 'If the line is tangent, express $m$ in terms of $c$.', ['m=\\frac{c^2}{36}','m=-\\frac{c^2}{36}','m=-\\frac{c^2}{9}','m=-\\frac{36}{c^2}'], 1,
       'Multiplication by $x$ gives $mx^2+cx-9=0$. Its discriminant is $c^2+36m$. Set it equal to zero, with $m\\ne0$.', 'The constant term is −9, so the discriminant includes +36m.'),
     select(intersection, 'For $m=-1$, choose the values of $c$ giving two distinct intersections.', ['-6<c<6','c\\le-6\\text{ or }c\\ge6','c<-6\\text{ or }c>6','c=\\pm6'], 2,
       'Here $\\Delta=c^2-36$. Its graph crosses the axis at $c=\\pm6$, and is above the axis outside the two roots.', 'Two distinct intersections require a strictly positive discriminant.'),
   ]),
   make(2, 'A fixed line and a moving parabola', 'The parabola $y=x^2+kx+k$ is compared with the line $y=2x-3$.', [
-    select(tangent, 'Select the possible values of $k$ for tangency.', ['k=4\\pm2\\sqrt6','k=4\\pm\\sqrt6','k=8\\pm2\\sqrt6','k=-4\\pm2\\sqrt6'], 0,
-      'Equating gives $x^2+(k-2)x+k+3=0$. Then $\\Delta=k^2-8k-8=(k-4)^2-24$. Tangency gives $k=4\\pm2\\sqrt6$.', 'Calculate the constant term before expanding the discriminant.'),
+    select(tangent, 'Select the possible values of $k$ for tangency.', ['k=4\\pm2\\sqrt{6}','k=4\\pm\\sqrt{6}','k=8\\pm2\\sqrt{6}','k=-4\\pm2\\sqrt{6}'], 0,
+      'Equating gives $x^2+(k-2)x+k+3=0$. Then $\\Delta=k^2-8k-8=(k-4)^2-24$. Tangency gives $k=4\\pm2\\sqrt{6}$.', 'Calculate the constant term before expanding the discriminant.'),
     select(square, 'For $k=-4$, state the vertex of the parabola.', ['(-2,-8)','(2,-4)','(2,-8)','(-2,0)'], 2,
       '$x^2-4x-4=(x-2)^2-8$, so the vertex is $(2,-8)$.', 'Set the squared bracket equal to zero.'),
   ]),
@@ -55,37 +55,37 @@ export const quadratics: Exercise[] = [
       '$\\Delta=4k^2-8k+28=4(k-1)^2+24>0$. Its minimum is positive.', 'Apply the discriminant to the equation after equating the curve and line.'),
   ]),
   make(6, 'A line whose slope and intercept vary', 'Let $y=x^2+2$ and $y=mx+m+1$.', [
-    select(intersection, 'Choose the values of $m$ giving two distinct crossings.', ['-2-2\\sqrt2<m<-2+2\\sqrt2','m<-2-2\\sqrt2\\text{ or }m>-2+2\\sqrt2','m>0','m\\ge-2+2\\sqrt2'], 1,
-      'The intersection equation is $x^2-mx+1-m=0$, giving $\\Delta=(m+2)^2-8$. Its zeros are $-2\\pm2\\sqrt2$ and the graph is above zero outside them.', 'Both the slope and intercept affect the discriminant.'),
+    select(intersection, 'Choose the values of $m$ giving two distinct crossings.', ['-2-2\\sqrt{2}<m<-2+2\\sqrt{2}','m<-2-2\\sqrt{2}\\text{ or }m>-2+2\\sqrt{2}','m>0','m\\ge-2+2\\sqrt{2}'], 1,
+      'The intersection equation is $x^2-mx+1-m=0$, giving $\\Delta=(m+2)^2-8$. Its zeros are $-2\\pm2\\sqrt{2}$ and the graph is above zero outside them.', 'Both the slope and intercept affect the discriminant.'),
   ]),
-  make(7, 'Substitution into a reciprocal square', 'Let $u=(x-1)^2$. Solve $(x-1)^2-9/(x-1)^2=8$, with $x\\ne1$.', [
+  make(7, 'Substitution into a reciprocal square', 'Let $u=(x-1)^2$. Solve $(x-1)^2-\\frac{9}{(x-1)^2}=8$, with $x\\ne1$.', [
     number(substitution, 'Which value of $u$ satisfies the equation and the restriction?', 9,
-      '$u-9/u=8$ gives $u^2-8u-9=(u-9)(u+1)=0$. Since $u>0$, keep $u=9$.', 'The square appears in a denominator, so u must be strictly positive.'),
+      '$u-\\frac{9}{u}=8$ gives $u^2-8u-9=(u-9)(u+1)=0$. Since $u>0$, keep $u=9$.', 'The square appears in a denominator, so u must be strictly positive.'),
     select(substitution, 'Find both values of $x$.', ['-2,4','-4,2','-2,3','1,4'], 0,
       'From $(x-1)^2=9$, $x-1=\\pm3$. Thus $x=-2$ or $x=4$.', 'Take both signs of the square root, then add 1.'),
   ]),
   make(8, 'Intersect with a parameter in both equations', 'Compare $y=x^2+kx+1$ with $y=4x-k$.', [
-    select(intersection, 'For which $k$ do the graphs meet at two distinct points?', ['k<6-2\\sqrt6\\text{ or }k>6+2\\sqrt6','6-2\\sqrt6<k<6+2\\sqrt6','k<4-2\\sqrt6\\text{ or }k>4+2\\sqrt6','k=6\\pm2\\sqrt6'], 0,
-      'The discriminant of $x^2+(k-4)x+k+1=0$ is $k^2-12k+12=(k-6)^2-24$. Read its positive intervals outside $k=6\\pm2\\sqrt6$.', 'Use k+1 as the constant after subtracting the line.'),
+    select(intersection, 'For which $k$ do the graphs meet at two distinct points?', ['k<6-2\\sqrt{6}\\text{ or }k>6+2\\sqrt{6}','6-2\\sqrt{6}<k<6+2\\sqrt{6}','k<4-2\\sqrt{6}\\text{ or }k>4+2\\sqrt{6}','k=6\\pm2\\sqrt{6}'], 0,
+      'The discriminant of $x^2+(k-4)x+k+1=0$ is $k^2-12k+12=(k-6)^2-24$. Read its positive intervals outside $k=6\\pm2\\sqrt{6}$.', 'Use k+1 as the constant after subtracting the line.'),
   ]),
   make(9, 'Tangency with a changing leading coefficient', 'Compare $y=kx^2+(k-1)x+1$ with $y=3$, given $k\\ne0$.', [
-    select(tangent, 'Choose all possible values of $k$ as a pair.', ['-3\\pm2\\sqrt2','3\\pm2\\sqrt2','-3\\pm\\sqrt2','-1\\pm2\\sqrt2'], 0,
-      '$kx^2+(k-1)x-2=0$ has $\\Delta=(k-1)^2+8k=k^2+6k+1$. Solve $\\Delta=0$ to get $k=-3\\pm2\\sqrt2$.', 'Keep the factor k in 4ac.'),
+    select(tangent, 'Choose all possible values of $k$ as a pair.', ['-3\\pm2\\sqrt{2}','3\\pm2\\sqrt{2}','-3\\pm\\sqrt{2}','-1\\pm2\\sqrt{2}'], 0,
+      '$kx^2+(k-1)x-2=0$ has $\\Delta=(k-1)^2+8k=k^2+6k+1$. Solve $\\Delta=0$ to get $k=-3\\pm2\\sqrt{2}$.', 'Keep the factor k in 4ac.'),
   ]),
   make(10, 'The only solution at the turning point', 'Consider $9x^2-12x+7=h$.', [
     select(square, 'Choose the completed-square form of the left-hand side.', ['(3x-2)^2+3','(3x-2)^2+7','(3x+2)^2+3','(9x-2)^2+3'], 0,
       'Expanding $(3x-2)^2$ gives $9x^2-12x+4$. Add $3$.', 'Subtract the square of the constant in the bracket when finding the remainder.'),
     number(square, 'When there is exactly one solution, find that value of $x$.', 2/3,
-      'The unique solution occurs when $h=3$. Then $3x-2=0$, giving $x=2/3$.', 'The question asks for x, the horizontal coordinate of the turning point.'),
+      'The unique solution occurs when $h=3$. Then $3x-2=0$, giving $x=\\frac{2}{3}$.', 'The question asks for x, the horizontal coordinate of the turning point.'),
   ]),
   make(11, 'Two tangents through a fixed point', 'The lines $y=mx-3$ are drawn through $(0,-3)$. The parabola is $y=x^2-2x+1$.', [
     select(tangent, 'Select the two gradients that produce tangency.', ['-2\\text{ and }2','-6\\text{ and }2','-2\\text{ and }6','-6\\text{ and }6'], 1,
       '$x^2-(m+2)x+4=0$. A repeated root gives $(m+2)^2=16$, so $m=-6$ or $m=2$.', 'Take both signs when solving the squared equation.'),
     select(tangent, 'Match the points of contact to $m=-6$ and $m=2$, in that order.', ['(-2,9),(2,1)','(-2,1),(2,9)','(-2,9),(2,9)','(2,1),(-2,9)'], 0,
-      'The repeated root is $x=(m+2)/2$. Substituting $x=-2$ and $x=2$ in the parabola gives $9$ and $1$.', 'Use the repeated root for x before evaluating y.'),
+      'The repeated root is $x=\\frac{m+2}{2}$. Substituting $x=-2$ and $x=2$ in the parabola gives $9$ and $1$.', 'Use the repeated root for x before evaluating y.'),
   ]),
   make(12, 'Check the degenerate parameter', 'Compare $y=kx^2+2x+1$ with $y=kx+4$.', [
-    select(intersection, 'Choose the set of $k$ for which the graphs have no common point.', ['-4-2\\sqrt3<k<-4+2\\sqrt3','-4-2\\sqrt3\\le k\\le-4+2\\sqrt3','k<-4-2\\sqrt3\\text{ or }k>-4+2\\sqrt3','k=0'], 0,
+    select(intersection, 'Choose the set of $k$ for which the graphs have no common point.', ['-4-2\\sqrt{3}<k<-4+2\\sqrt{3}','-4-2\\sqrt{3}\\le k\\le-4+2\\sqrt{3}','k<-4-2\\sqrt{3}\\text{ or }k>-4+2\\sqrt{3}','k=0'], 0,
       'For $k\\ne0$ the equation is $kx^2+(2-k)x-3=0$. Its discriminant is $(k+4)^2-12$, negative between its zeros. At $k=0$ the equation is linear and has a solution.', 'Check k=0 separately because the equation is no longer quadratic.'),
   ]),
   make(13, 'Parameter in two coefficients', 'Compare $y=x^2+2kx+1$ and $y=2x-2k$.', [
@@ -100,14 +100,14 @@ export const quadratics: Exercise[] = [
   ]),
   make(15, 'Use known intersections, then find tangency', 'A curve $y=2x^2-kx+3k^2$ meets the line $y=2x-a$.', [
     number(substitution, 'When the intersections have $x$-coordinates $0$ and $2$, find $k$.', 2,
-      'At $x=0$, $a=-3k^2$. After substituting this, the intersection equation is $2x^2-(k+2)x=0$. The nonzero root is $(k+2)/2$, so $k=2$.', 'Use the zero root to eliminate the constant term.'),
+      'At $x=0$, $a=-3k^2$. After substituting this, the intersection equation is $2x^2-(k+2)x=0$. The nonzero root is $\\frac{k+2}{2}$, so $k=2$.', 'Use the zero root to eliminate the constant term.'),
     number(substitution, 'For those intersections, find $a$.', -12, '$a=-3k^2=-12$.', 'Use the sign in the line equation y = 2x − a.'),
-    select(tangent, 'If instead $a=-3$, choose the values of $k$ for tangency.', ['k=\\dfrac{2\\pm18\\sqrt2}{23}','k=\\dfrac{2\\pm2\\sqrt{46}}{23}','k=\\dfrac{-2\\pm2\\sqrt{46}}{23}','k=2\\pm\\sqrt{46}'], 0,
-      'Then $2x^2-(k+2)x+3k^2-3=0$. Its discriminant is $-23k^2+4k+28$. Solving $23k^2-4k-28=0$ gives $k=(2\\pm18\\sqrt2)/23$.', 'Set the discriminant of the equation in x equal to zero before solving for k.'),
+    select(tangent, 'If instead $a=-3$, choose the values of $k$ for tangency.', ['k=\\dfrac{2\\pm18\\sqrt{2}}{23}','k=\\dfrac{2\\pm2\\sqrt{46}}{23}','k=\\dfrac{-2\\pm2\\sqrt{46}}{23}','k=2\\pm\\sqrt{46}'], 0,
+      'Then $2x^2-(k+2)x+3k^2-3=0$. Its discriminant is $-23k^2+4k+28$. Solving $23k^2-4k-28=0$ gives $k=\\frac{2\\pm18\\sqrt{2}}{23}$.', 'Set the discriminant of the equation in x equal to zero before solving for k.'),
   ]),
-  make(16, 'Clear the denominator', 'Solve $2x+1=9/(x+2)$, where $x\\ne-2$.', [
-    select(substitution, 'Which pair satisfies the original equation?', ['1,-7/2','-1,7/2','1,-2','-1,-7/2'], 0,
-      'Multiply by $x+2$ to get $2x^2+5x-7=(x-1)(2x+7)=0$. Both roots $1$ and $-7/2$ are permitted.', 'Check the denominator restriction after finding the quadratic roots.'),
+  make(16, 'Clear the denominator', 'Solve $2x+1=\\frac{9}{x+2}$, where $x\\ne-2$.', [
+    select(substitution, 'Which pair satisfies the original equation?', ['1,-\\frac{7}{2}','-1,\\frac{7}{2}','1,-2','-1,-\\frac{7}{2}'], 0,
+      'Multiply by $x+2$ to get $2x^2+5x-7=(x-1)(2x+7)=0$. Both roots $1$ and $-\\frac{7}{2}$ are permitted.', 'Check the denominator restriction after finding the quadratic roots.'),
   ]),
   make(17, 'Complete the square and identify the sketch', 'The curve is $y=9x^2+18x+1$.', [
     select(square, 'Choose its completed-square form.', ['9(x+1)^2-8','9(x-1)^2-8','9(x+1)^2+1','(9x+1)^2-8'], 0,
@@ -121,10 +121,10 @@ export const quadratics: Exercise[] = [
     select(intersection, 'Which form establishes there are intersections for every real $k$?', ['(k-2)^2+12','(k+2)^2-12','(k-2)^2-12','(k+2)^2+12'], 0,
       'Equating gives $x^2-(k+2)x+2k-3=0$. Its discriminant is $(k+2)^2-4(2k-3)=(k-2)^2+12$, which is always positive.', 'A square plus a positive constant cannot reach zero or become negative.'),
   ]),
-  make(19, 'Tangent to a negative reciprocal graph', 'A line $y=kx-2k$, with $k>0$, is tangent to $y=-8/x$.', [
+  make(19, 'Tangent to a negative reciprocal graph', 'A line $y=kx-2k$, with $k>0$, is tangent to $y=-\\frac{8}{x}$.', [
     number(tangent, 'Find $k$.', 8, 'The intersection equation is $kx^2-2kx+8=0$. Hence $4k^2-32k=0$. Since $k>0$, $k=8$.', 'Use k > 0 after factoring the discriminant equation.'),
     select(tangent, 'Find the point of contact.', ['(1,-8)','(1,8)','(-1,-8)','(2,-4)'], 0,
-      'The repeated root is $x=1$. On the curve, $y=-8/x=-8$.', 'Use the repeated root of the intersection equation.'),
+      'The repeated root is $x=1$. On the curve, $y=-\\frac{8}{x}=-8$.', 'Use the repeated root of the intersection equation.'),
   ]),
   make(20, 'A vertical shift with no real root', 'Study $9x^2+18x+p$.', [
     select(square, 'Choose its completed-square form.', ['9(x+1)^2+p-9','9(x-1)^2+p-9','9(x+1)^2+p+9','9(x+2)^2+p-36'], 0,
@@ -145,20 +145,20 @@ export const quadratics: Exercise[] = [
       'For $k\\ne0$, the discriminant of $kx^2+(1-3k)x-2k=0$ is $(1-3k)^2+8k^2>0$. At $k=0$, $x=0$ has a solution.', 'A formula for quadratic roots assumes the leading coefficient is nonzero.'),
   ]),
   make(24, 'Two parameter values and two contacts', 'A curve $y=cx^2+3x-4$ is tangent to the line $y=7x-c$, where $c\\ne0$.', [
-    select(tangent, 'Find the possible values of $c$.', ['c=2\\pm2\\sqrt2','c=-2\\pm2\\sqrt2','c=2\\pm\\sqrt2','c=4\\pm2\\sqrt2'], 0,
-      '$cx^2-4x+c-4=0$ has discriminant $16-4c(c-4)$. Setting it to zero gives $c^2-4c-4=0$ and $c=2\\pm2\\sqrt2$.', 'The constant term after subtracting the line is c − 4.'),
-    select(tangent, 'Give the contact coordinates in terms of $c$.', ['(2/c,14/c-c)','(-2/c,-14/c-c)','(4/c,28/c-c)','(2/c,14/c+c)'], 0,
-      'The repeated root has $x=4/(2c)=2/c$. Substitute in the line to get $y=14/c-c$.', 'At contact, either equation gives the same y-coordinate.'),
+    select(tangent, 'Find the possible values of $c$.', ['c=2\\pm2\\sqrt{2}','c=-2\\pm2\\sqrt{2}','c=2\\pm\\sqrt{2}','c=4\\pm2\\sqrt{2}'], 0,
+      '$cx^2-4x+c-4=0$ has discriminant $16-4c(c-4)$. Setting it to zero gives $c^2-4c-4=0$ and $c=2\\pm2\\sqrt{2}$.', 'The constant term after subtracting the line is c − 4.'),
+    select(tangent, 'Give the contact coordinates in terms of $c$.', ['(\\frac{2}{c},\\frac{14}{c}-c)','(-\\frac{2}{c},-\\frac{14}{c}-c)','(\\frac{4}{c},\\frac{28}{c}-c)','(\\frac{2}{c},\\frac{14}{c}+c)'], 0,
+      'The repeated root has $x=\\frac{4}{2c}=\\frac{2}{c}$. Substitute in the line to get $y=\\frac{14}{c}-c$.', 'At contact, either equation gives the same y-coordinate.'),
   ]),
   make(25, 'A single contact on a quadratic curve', 'The line $y=x+2$ meets $x^2+2y^2=k$ in exactly one point.', [
-    number(tangent, 'Find $k$.', 8/3, 'Substitute to get $3x^2+8x+8=k$. Completing the square gives $3(x+4/3)^2+8/3=k$. Exactly one solution requires $k=8/3$.', 'A single solution occurs at the minimum of the substituted quadratic.'),
-    select(tangent, 'Find the contact point.', ['(-4/3,2/3)','(4/3,10/3)','(-4/3,-2/3)','(2/3,-4/3)'], 0,
-      'At the minimum $x=-4/3$. The line gives $y=2/3$.', 'Use the line to recover y after finding x.'),
+    number(tangent, 'Find $k$.', 8/3, 'Substitute to get $3x^2+8x+8=k$. Completing the square gives $3(x+\\frac{4}{3})^2+\\frac{8}{3}=k$. Exactly one solution requires $k=\\frac{8}{3}$.', 'A single solution occurs at the minimum of the substituted quadratic.'),
+    select(tangent, 'Find the contact point.', ['(-\\frac{4}{3},\\frac{2}{3})','(\\frac{4}{3},\\frac{10}{3})','(-\\frac{4}{3},-\\frac{2}{3})','(\\frac{2}{3},-\\frac{4}{3})'], 0,
+      'At the minimum $x=-\\frac{4}{3}$. The line gives $y=\\frac{2}{3}$.', 'Use the line to recover y after finding x.'),
   ]),
   make(26, 'Complete the square before substituting', 'Consider $2u^2+12u+13$.', [
     select(square, 'Choose its completed-square form.', ['2(u-3)^2-5','2(u+3)^2-5','2(u+3)^2+5','2(u+6)^2-5'], 1,
       '$2(u+3)^2=2u^2+12u+18$. Subtract $5$.', 'Check the middle coefficient on expansion.'),
-    select(substitution, 'Hence solve $2x^4+12x^2-14=0$ for real $x$.', ['x=\\pm1','x=\\pm\\sqrt7','x=\\pm\\sqrt{-7}','x=\\pm1\\text{ or }x=\\pm\\sqrt7'], 0,
+    select(substitution, 'Hence solve $2x^4+12x^2-14=0$ for real $x$.', ['x=\\pm1','x=\\pm\\sqrt{7}','x=\\pm\\sqrt{-7}','x=\\pm1\\text{ or }x=\\pm\\sqrt{7}'], 0,
       'With $u=x^2$, $2u^2+12u+13=27$. Then $(u+3)^2=16$, so $u=1$ or $-7$. Only $u=1$ is non-negative.', 'Keep only non-negative values of u.'),
   ]),
   make(27, 'An intercept condition that always holds', 'Compare $y=x^2-2kx-4$ with $y=2x-2k$.', [
@@ -185,10 +185,10 @@ export const quadratics: Exercise[] = [
   ]),
   make(31, 'Substitute into a curve written in x and y', 'Consider the curve $x^2+2y^2=6$ and the line $y=x-1$.', [
     select(substitution, 'Give both points of intersection.', ['(-\\tfrac23,-\\tfrac53),(2,2)','(-\\tfrac23,-\\tfrac53),(2,1)','(-\\tfrac23,\\tfrac53),(2,1)','(-2,-3),(\\tfrac23,-\\tfrac13)'], 1,
-      'Substitute $y=x-1$ to get $3x^2-4x-4=(3x+2)(x-2)=0$. Substituting the roots into the line gives $y=-5/3$ and $y=1$.', 'Square the entire expression x−1.'),
+      'Substitute $y=x-1$ to get $3x^2-4x-4=(3x+2)(x-2)=0$. Substituting the roots into the line gives $y=-\\frac{5}{3}$ and $y=1$.', 'Square the entire expression x−1.'),
   ]),
   make(32, 'Two real roots with a parameter condition', 'Consider $kx^2+(k+1)x+2=0$.', [
-    select(intersection, 'For which $k$ are there exactly two distinct real roots?', ['k<3-2\\sqrt2\\text{ or }k>3+2\\sqrt2','k<3-2\\sqrt2\\text{ or }k>3+2\\sqrt2,\\ k\\ne0','3-2\\sqrt2<k<3+2\\sqrt2','k\\ne0'], 1,
+    select(intersection, 'For which $k$ are there exactly two distinct real roots?', ['k<3-2\\sqrt{2}\\text{ or }k>3+2\\sqrt{2}','k<3-2\\sqrt{2}\\text{ or }k>3+2\\sqrt{2},\\ k\\ne0','3-2\\sqrt{2}<k<3+2\\sqrt{2}','k\\ne0'], 1,
       'For $k\\ne0$, $\\Delta=k^2-6k+1=(k-3)^2-8$. Read the two outside intervals. At $k=0$ there is one linear root, so exclude it.', 'A positive discriminant cannot be used at a value that makes the leading coefficient zero.'),
   ]),
   make(33, 'Use a vertex to compare levels', 'Let $f(x)=4x^2+8x+5$.', [
@@ -196,8 +196,8 @@ export const quadratics: Exercise[] = [
       '$4(x+1)^2$ expands to $4x^2+8x+4$. Add $1$.', 'Do not change the sign of the middle coefficient.'),
     select(intersection, 'For which $k$ has $f(x)=k$ no real root?', ['k\\le1','k<1','k>1','k\\ge1'], 1,
       'The horizontal line $y=k$ lies below the turning point when $k<1$.', 'The minimum value itself gives one repeated root.'),
-    select(square, 'Solve $f(x)=7$ exactly.', ['x=-1\\pm\\tfrac{\\sqrt6}{2}','x=1\\pm\\tfrac{\\sqrt6}{2}','x=-1\\pm\\sqrt6','x=-1\\pm\\tfrac32'], 0,
-      '$4(x+1)^2=6$, so $x+1=\\pm\\sqrt6/2$.', 'Divide by 4 before taking square roots.'),
+    select(square, 'Solve $f(x)=7$ exactly.', ['x=-1\\pm\\tfrac{\\sqrt{6}}{2}','x=1\\pm\\tfrac{\\sqrt{6}}{2}','x=-1\\pm\\sqrt{6}','x=-1\\pm\\tfrac32'], 0,
+      '$4(x+1)^2=6$, so $x+1=\\pm\\frac{\\sqrt{6}}{2}$.', 'Divide by 4 before taking square roots.'),
   ]),
   make(34, 'Find a range, then recover scaled roots', 'Let $f(x)=px^2+6x+q$ for every real $x$.', [
     select(square, 'When $p=3$ and $q=7$, choose the completed-square form.', ['3(x+1)^2+4','3(x-1)^2+4','3(x+2)^2-5','3(x+1)^2+7'], 0,
@@ -210,10 +210,10 @@ export const quadratics: Exercise[] = [
   ]),
   make(35, 'Complete a square with a fractional shift', 'Consider $4x^2-12x+11$.', [
     select(square, 'Choose its completed-square form.', ['4(x-\\tfrac32)^2+2','4(x+\\tfrac32)^2+2','4(x-\\tfrac32)^2-2','4(x-3)^2+2'], 0,
-      '$4(x-3/2)^2=4x^2-12x+9$. Add $2$.', 'Halve −3 after factoring out 4.'),
-    number(square, 'Find the minimum value.', 2, 'The square is zero at $x=3/2$, where the value is $2$.', 'Give the minimum output, not the input where it occurs.'),
+      '$4(x-\\frac{3}{2})^2=4x^2-12x+9$. Add $2$.', 'Halve −3 after factoring out 4.'),
+    number(square, 'Find the minimum value.', 2, 'The square is zero at $x=\\frac{3}{2}$, where the value is $2$.', 'Give the minimum output, not the input where it occurs.'),
   ]),
-  make(36, 'Use substitution with a reciprocal power', 'Solve $x^3+8/x^3=6$ for real $x\\ne0$.', [
+  make(36, 'Use substitution with a reciprocal power', 'Solve $x^3+\\frac{8}{x^3}=6$ for real $x\\ne0$.', [
     select(substitution, 'Choose the complete set of exact real solutions.', ['x=2,4','x=\\sqrt[3]2,\\sqrt[3]4','x=-\\sqrt[3]2,\\sqrt[3]4','x=\\pm\\sqrt[3]2'], 1,
       'Set $u=x^3\\ne0$. Multiplication by $u$ gives $u^2-6u+8=(u-2)(u-4)=0$. Take real cube roots.', 'Solve for u first, then take a cube root for each value.'),
   ]),

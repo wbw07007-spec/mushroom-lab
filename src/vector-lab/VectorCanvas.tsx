@@ -20,6 +20,7 @@ import { classroomCanvasColor, classroomColor } from './vector-theme'
 type View = 'space' | 'xy' | 'xz' | 'yz'
 type CameraAction = 'reset' | 'in' | 'out' | 'left' | 'right' | 'up' | 'down' | 'fit'
 type CameraCommand = { id: number; action: CameraAction }
+type DragHandle = { id: string; at: Vec; color: string }
 type CanvasProps = {
   diagram: Diagram
   highlighted: readonly string[]
@@ -28,6 +29,10 @@ type CanvasProps = {
   selectedGuides: readonly SelectedGuide[]
   componentLanguage: 'en' | 'zh'
   onComponentSelect: (id: string, axis: ComponentAxis | null) => void
+  dragHandles?: readonly DragHandle[]
+  onHandleDrag?: (id: string, at: Vec) => void
+  pickPointIds?: readonly string[]
+  onPointSelect?: (id: string) => void
   view: View
   command: CameraCommand
   unavailable: string
@@ -35,7 +40,7 @@ type CanvasProps = {
   guideLabel?: string
   presentation?: boolean
 }
-type RendererInputs = Pick<CanvasProps, 'diagram' | 'highlighted' | 'guides' | 'inspectComponents' | 'selectedGuides' | 'componentLanguage'>
+type RendererInputs = Pick<CanvasProps, 'diagram' | 'highlighted' | 'guides' | 'inspectComponents' | 'selectedGuides' | 'componentLanguage' | 'dragHandles' | 'pickPointIds'>
 type ColumnLabel = { id: string; components: Vec }
 type VectorTarget = { id: string; from: Vector3; to: Vector3 }
 type ProjectedLabel = { at: Vector3; node: HTMLSpanElement; priority: number }
@@ -87,6 +92,8 @@ function createCanvas(
   initial: RendererInputs & { view: View; presentation: boolean },
   onUnavailable: (unavailable: boolean) => void,
   onComponentSelect: CanvasProps['onComponentSelect'],
+  onHandleDrag: NonNullable<CanvasProps['onHandleDrag']>,
+  onPointSelect: NonNullable<CanvasProps['onPointSelect']>,
 ) {
   const canvas = document.createElement('canvas')
   let context: WebGL2RenderingContext | null = null
@@ -101,10 +108,12 @@ function createCanvas(
   }
 
   const labelsLayer = document.createElement('div')
+  const handlesLayer = document.createElement('div')
   Object.assign(labelsLayer.style, { position: 'absolute', inset: '0', pointerEvents: 'none', overflow: 'hidden' })
+  Object.assign(handlesLayer.style, { position: 'absolute', inset: '0', pointerEvents: 'none' })
   Object.assign(canvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', display: 'block' })
   canvas.setAttribute('aria-hidden', 'true')
-  host.append(canvas, labelsLayer)
+  host.append(canvas, labelsLayer, handlesLayer)
   renderer.setClearColor(initial.presentation ? classroomCanvasColor : normalCanvasColor, 1)
   const scene = new Scene()
   const content = new Group()
@@ -126,9 +135,79 @@ function createCanvas(
   let lost = false
   let restoreComponentFocus: { id: string; axis?: string } | undefined
   let pointerStart: { id: number; x: number; y: number } | undefined
+  let drag: { pointer: number; id: string; x: number; y: number; at: Vec; projection: Vector3 } | undefined
+  const handleNodes = new Map<string, HTMLSpanElement>()
+
+  function placeHandles() {
+    const visible = view === 'space' ? [] : current.dragHandles ?? []
+    for (const [id, node] of handleNodes) {
+      if (visible.some(handle => handle.id === id)) continue
+      node.remove()
+      handleNodes.delete(id)
+      if (drag?.id === id) finishDrag()
+    }
+    for (const { id, at, color } of visible) {
+      let node = handleNodes.get(id)
+      if (!node) {
+        node = document.createElement('span')
+        node.className = 'vl-drag-handle'
+        node.dataset.dragHandle = id
+        node.setAttribute('aria-hidden', 'true')
+        handleNodes.set(id, node)
+        handlesLayer.append(node)
+      }
+      const projected = toThree(at).project(camera)
+      node.hidden = ![projected.x, projected.y, projected.z].every(value => Math.abs(value) <= 1)
+      node.style.setProperty('--handle-color', color)
+      node.style.left = (projected.x + 1) * width / 2 + 'px'
+      node.style.top = (1 - projected.y) * height / 2 + 'px'
+    }
+  }
+
+  function startDrag(event: PointerEvent) {
+    if (!event.isPrimary || event.button !== 0 || view === 'space') return
+    const id = event.target instanceof HTMLElement ? event.target.dataset.dragHandle : undefined
+    const handle = current.dragHandles?.find(handle => handle.id === id)
+    if (!handle) return
+    event.preventDefault()
+    handlesLayer.setPointerCapture(event.pointerId)
+    if (controls) controls.enabled = false
+    manual = true
+    drag = { pointer: event.pointerId, id: handle.id, x: event.clientX, y: event.clientY,
+      at: handle.at, projection: toThree(handle.at).project(camera) }
+  }
+
+  function moveDrag(event: PointerEvent) {
+    if (!drag || drag.pointer !== event.pointerId || !width || !height) return
+    const location = drag.projection.clone()
+    location.x += 2 * (event.clientX - drag.x) / width
+    location.y -= 2 * (event.clientY - drag.y) / height
+    location.unproject(camera)
+    const [x, y, z] = drag.at
+    onHandleDrag(drag.id, [view === 'yz' ? x : location.x,
+      view === 'xz' ? y : location.y, view === 'xy' ? z : location.z])
+  }
+
+  function finishDrag(event?: PointerEvent) {
+    if (!drag || (event && event.pointerId !== drag.pointer)) return
+    const pointer = drag.pointer
+    drag = undefined
+    if (handlesLayer.hasPointerCapture(pointer)) handlesLayer.releasePointerCapture(pointer)
+    if (controls) controls.enabled = true
+  }
+
+  handlesLayer.addEventListener('pointerdown', startDrag)
+  handlesLayer.addEventListener('pointermove', moveDrag)
+  handlesLayer.addEventListener('pointerup', finishDrag)
+  handlesLayer.addEventListener('pointercancel', finishDrag)
+  handlesLayer.addEventListener('lostpointercapture', finishDrag)
 
   function selectColumnRow(event: MouseEvent) {
-    const row = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('button[data-vector-id]') : null
+    const row = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('button[data-vector-id], button[data-point-id]') : null
+    if (row?.dataset.pointId) {
+      onPointSelect(row.dataset.pointId)
+      return
+    }
     const axis = componentAxes.find(value => value === row?.dataset.componentAxis) ?? null
     if (row?.dataset.vectorId) onComponentSelect(row.dataset.vectorId, axis)
   }
@@ -232,6 +311,7 @@ function createCanvas(
       try {
         renderer.render(scene, camera)
         placeLabels()
+        placeHandles()
         if (restoreComponentFocus && document.activeElement === document.body) {
           const { id, axis } = restoreComponentFocus
           Array.from(labelsLayer.querySelectorAll<HTMLButtonElement>('button[data-vector-id]'))
@@ -260,6 +340,7 @@ function createCanvas(
   }
 
   function resize() {
+    finishDrag()
     width = host.clientWidth
     height = host.clientHeight
     if (!width || !height) return
@@ -268,10 +349,19 @@ function createCanvas(
     sizeCamera()
   }
 
-  function labelAt(at: Vector3, value: string, color: string, priority: number, highlighted = false, column?: ColumnLabel) {
+  function labelAt(at: Vector3, value: string, color: string, priority: number, highlighted = false, column?: ColumnLabel, pointId?: string) {
     const node = document.createElement('span')
     node.className = 'vector-canvas-label'
-    if (current.inspectComponents && column) {
+    if (pointId && current.pickPointIds?.includes(pointId)) {
+      const trigger = document.createElement('button')
+      trigger.type = 'button'
+      trigger.className = 'vector-guide-trigger'
+      trigger.dataset.pointId = pointId
+      trigger.textContent = value
+      trigger.setAttribute('aria-label', current.componentLanguage === 'zh' ? `选取点 ${value}` : `Select point ${value}`)
+      node.append(trigger)
+      priority = Math.max(priority, 5)
+    } else if (current.inspectComponents && column) {
       const selection = current.selectedGuides.find(guide => guide.id === column.id)
       const trigger = document.createElement('button')
       trigger.type = 'button'
@@ -474,7 +564,7 @@ function createCanvas(
       const column = point.components ? { id: point.id, components: point.components } : undefined
       const label = column && selectedIds.has(point.id) ? point.label.replace(/ = 0$/, '') : point.label
       if (current.inspectComponents && column) vectorTargets.push({ id: point.id, from: at, to: at })
-      labelAt(at, label, color, active ? 4 : 2, active, column)
+      labelAt(at, label, color, active ? 4 : 2, active, column, point.id)
     }
     for (const component of displayedComponentSteps(selectedGuides)) {
       const { active } = component
@@ -529,6 +619,7 @@ function createCanvas(
 
   function setView(next: View) {
     if (view === next) return
+    finishDrag()
     view = next
     frameView(false)
     manual = false
@@ -537,7 +628,8 @@ function createCanvas(
   function update(data: RendererInputs) {
     if (data.diagram === current.diagram && data.highlighted === current.highlighted && data.guides === current.guides &&
       data.inspectComponents === current.inspectComponents && data.selectedGuides === current.selectedGuides &&
-      data.componentLanguage === current.componentLanguage) return
+      data.componentLanguage === current.componentLanguage && data.dragHandles === current.dragHandles &&
+      data.pickPointIds === current.pickPointIds) return
     const diagramChanged = data.diagram !== current.diagram
     current = data
     if (diagramChanged && !manual) {
@@ -608,6 +700,7 @@ function createCanvas(
   return {
     setView, setPresentation, update, apply,
     dispose() {
+      finishDrag()
       observer?.disconnect()
       if (!observer) window.removeEventListener('resize', resize)
       disconnect()
@@ -623,26 +716,37 @@ function createCanvas(
       renderer.forceContextLoss()
       canvas.remove()
       labelsLayer.removeEventListener('click', selectColumnRow)
+      handlesLayer.removeEventListener('pointerdown', startDrag)
+      handlesLayer.removeEventListener('pointermove', moveDrag)
+      handlesLayer.removeEventListener('pointerup', finishDrag)
+      handlesLayer.removeEventListener('pointercancel', finishDrag)
+      handlesLayer.removeEventListener('lostpointercapture', finishDrag)
       labelsLayer.remove()
+      handlesLayer.remove()
     },
   }
 }
 
 export function VectorCanvas({
   unavailable, label, guideLabel, diagram, highlighted, guides, inspectComponents, selectedGuides,
-  componentLanguage, onComponentSelect, view, command, presentation = false,
+  componentLanguage, onComponentSelect, dragHandles, onHandleDrag, pickPointIds, onPointSelect, view, command, presentation = false,
 }: CanvasProps) {
   const host = useRef<HTMLDivElement>(null)
   const engine = useRef<ReturnType<typeof createCanvas>>(undefined)
-  const first = useRef({ diagram, highlighted, guides, inspectComponents, selectedGuides, componentLanguage, view, presentation })
+  const first = useRef({ diagram, highlighted, guides, inspectComponents, selectedGuides, componentLanguage, dragHandles, pickPointIds, view, presentation })
   const selectComponent = useRef(onComponentSelect)
   selectComponent.current = onComponentSelect
+  const editHandle = useRef(onHandleDrag)
+  editHandle.current = onHandleDrag
+  const pickPoint = useRef(onPointSelect)
+  pickPoint.current = onPointSelect
   const lastCommandId = useRef(command.id)
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     if (!host.current) return
-    const instance = createCanvas(host.current, first.current, setFailed, (id, axis) => selectComponent.current(id, axis))
+    const instance = createCanvas(host.current, first.current, setFailed,
+      (id, axis) => selectComponent.current(id, axis), (id, at) => editHandle.current?.(id, at), id => pickPoint.current?.(id))
     engine.current = instance
     setFailed(!instance)
     return () => {
@@ -653,8 +757,8 @@ export function VectorCanvas({
 
   useEffect(() => engine.current?.setView(view), [view])
   useEffect(() => engine.current?.setPresentation(presentation), [presentation])
-  useEffect(() => engine.current?.update({ diagram, highlighted, guides, inspectComponents, selectedGuides, componentLanguage }),
-    [diagram, highlighted, guides, inspectComponents, selectedGuides, componentLanguage])
+  useEffect(() => engine.current?.update({ diagram, highlighted, guides, inspectComponents, selectedGuides, componentLanguage, dragHandles, pickPointIds }),
+    [diagram, highlighted, guides, inspectComponents, selectedGuides, componentLanguage, dragHandles, pickPointIds])
   useEffect(() => {
     if (command.id === lastCommandId.current) return
     lastCommandId.current = command.id

@@ -98,7 +98,7 @@ body:has(.vl.vl-presenting) {
   min-height: 2.5rem;
 }
 
-.vl.vl-presenting :is(button:not(.term-button, .vector-guide-trigger, .vector-component-row), select) {
+.vl.vl-presenting :is(button:not(.term-button, .study-word, .vector-guide-trigger, .vector-component-row), select) {
   min-height: 2.3rem;
   padding: .26rem .6rem;
   border: 1px solid var(--line);
@@ -112,7 +112,7 @@ body:has(.vl.vl-presenting) {
   max-width: 100%;
 }
 
-.vl.vl-presenting :is(button:not(.term-button, .vector-guide-trigger, .vector-component-row), select):hover:not(:disabled) {
+.vl.vl-presenting :is(button:not(.term-button, .study-word, .vector-guide-trigger, .vector-component-row), select):hover:not(:disabled) {
   background: #29483b;
   border-color: #92b3a1;
 }

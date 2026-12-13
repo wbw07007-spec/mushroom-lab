@@ -8,8 +8,12 @@ export const vectorScenes = [
 ] as const satisfies readonly { mode: Mode; title: readonly [string, string] }[]
 
 export const vectorRoute = (mode: Mode) => '#vector-lab/' + mode
+export const vectorExploreRoute = '#vector-lab/explore'
+
+export function isVectorExplore(page: string) {
+  return page === 'vector-lab' || '#' + page === vectorExploreRoute
+}
 
 export function vectorMode(page: string): Mode | undefined {
-  if (page === 'vector-lab') return 'line'
   return vectorScenes.find(scene => vectorRoute(scene.mode) === '#' + page)?.mode
 }

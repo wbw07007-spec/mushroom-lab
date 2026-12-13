@@ -1,13 +1,14 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import katex from 'katex'
 import { MathText } from '../MathText'
+import { StudyTerms } from '../StudyTerms'
 import { toggleComponent, toggleComponentPath, visibleComponentGuides } from './vector-component-selection'
 import type { ComponentSelection, SelectedGuide } from './vector-component-selection'
 import { parseScalar } from './vector-math'
 import type { ComponentAxis, Vec } from './vector-math'
 import { buildScene, componentGuide, lineBaseDiagram, palette } from './vector-scenes'
 import type { Diagram, Mode, Operation, SceneInput, Step } from './vector-scenes'
-import { vectorRoute, vectorScenes } from './vector-routes'
+import { vectorExploreRoute, vectorRoute, vectorScenes } from './vector-routes'
 import { classroomColor } from './vector-theme'
 import './vector-lab.css'
 import './vector-classroom.css'
@@ -128,7 +129,7 @@ function LineCheck({ t, equation, classroom, onBack }: { t: Translate; equation:
   const [showA, setShowA] = useState(false)
   const [showB, setShowB] = useState(false)
   return <section className={classroom ? 'card vl-check vl-present-check' : 'card vl-check'}>
-    <button type="button" onClick={onBack}>{t('Back to the line', '返回直线')}</button>
+    <button type="button" onClick={onBack}><StudyTerms passive>{t('Back to the line', '返回直线')}</StudyTerms></button>
     <h2>{t('Classroom check', '课堂检查')}</h2>
     {!classroom && <Formula value={equation} />}
     <section><h3>{t('Question A', '问题 A')}</h3>
@@ -136,7 +137,7 @@ function LineCheck({ t, equation, classroom, onBack }: { t: Translate; equation:
       <button type="button" aria-expanded={showA} onClick={() => setShowA(!showA)}>{showA ? t('Hide answer', '收起答案') : t('Show check', '查看核查')}</button>
       {showA && <>
         <Formula value={"\\begin{aligned}1+2t=7&\\Rightarrow t=3\\\\-2+t=1&\\Rightarrow t=3\\\\3-t=0&\\Rightarrow t=3\\end{aligned}"} />
-        <p>{t('All three components give the same parameter.', '三个分量给出同一个参数。')}</p>
+        <p><StudyTerms>{t('All three components give the same parameter.', '三个分量给出同一个参数。')}</StudyTerms></p>
       </>}
     </section>
     <section><h3>{t('Question B', '问题 B')}</h3>
@@ -144,7 +145,7 @@ function LineCheck({ t, equation, classroom, onBack }: { t: Translate; equation:
       <button type="button" aria-expanded={showB} onClick={() => setShowB(!showB)}>{showB ? t('Hide answer', '收起答案') : t('Show check', '查看核查')}</button>
       {showB && <>
         <Formula value={"\\begin{aligned}1+2t=7&\\Rightarrow t=3\\\\-2+t=1&\\Rightarrow t=3\\\\3-t=1&\\Rightarrow t=2\\end{aligned}"} />
-        <p>{t('R is off the line because no single parameter satisfies all three components.', '三个分量无法共用同一个参数，所以 R 不在直线上。')}</p>
+        <p><StudyTerms>{t('R is off the line because no single parameter satisfies all three components.', '三个分量无法共用同一个参数，所以 R 不在直线上。')}</StudyTerms></p>
       </>}
     </section>
   </section>
@@ -164,7 +165,7 @@ function WorkedRows({ steps, current, classroom = false, t, onChoose }: {
   )}</ol>
 }
 
-export function VectorLab({ mode, t, onToggleLanguage }: { mode: Mode; t: Translate; onToggleLanguage: () => void }) {
+export function VectorLab({ mode, t, backHref, onToggleLanguage }: { mode: Mode; t: Translate; backHref?: string; onToggleLanguage: () => void }) {
   const [drafts, setDrafts] = useState(() => ({
     points: defaultDraft('points'), operations: defaultDraft('operations'), line: defaultDraft('line'), relations: defaultDraft('relations'),
   }))
@@ -387,7 +388,7 @@ export function VectorLab({ mode, t, onToggleLanguage }: { mode: Mode; t: Transl
     const themeColor = group === 'd' ? palette.u : palette[group]
     const color = presenting ? classroomColor(themeColor) : themeColor
     return <fieldset className="vl-vector" key={group} style={{ borderInlineStartColor: color }}>
-      <legend><span className="vl-symbol" style={{ color }}>{symbol}</span> {t(en, zh)}</legend>
+      <legend><span className="vl-symbol" style={{ color }}>{symbol}</span> <StudyTerms>{t(en, zh)}</StudyTerms></legend>
       <div className="vl-coordinate-fields">{axes.map(axis =>
         <label key={axis}><span>{axis}</span><NumericInput name={symbol + ' ' + axis} value={draft.fields[group+axis]}
           onChange={value => put(group+axis, value)} /></label>)}</div>
@@ -400,11 +401,11 @@ export function VectorLab({ mode, t, onToggleLanguage }: { mode: Mode; t: Transl
   const canCheck = Boolean(classReady && scene?.equationMath)
   const lessonSteps = <details className="vl-editor"><summary>{t('Lesson sequence · 10–12 min', '课堂流程 · 10–12 分钟')}</summary>
     <ol className="vl-lesson">
-      <li>{t('At t = 0, identify A in the equation.', 't = 0 时，在方程里找到基准点 A。')}</li>
-      <li>{t('Predict the point at t = 1 and t = 2. Compare the change between them.', '先预测 t = 1 和 t = 2 时的点。比较两点坐标的变化。')}</li>
-      <li>{t('Predict t = −1. Then try t = −2 and reveal the displacement.', '先预测 t = −1，再试 t = −2 并揭示位移。')}</li>
+      <li><StudyTerms>{t('At t = 0, identify A in the equation.', 't = 0 时，在方程里找到基准点 A。')}</StudyTerms></li>
+      <li><StudyTerms>{t('Predict the point at t = 1 and t = 2. Compare the change between them.', '先预测 t = 1 和 t = 2 时的点。比较两点坐标的变化。')}</StudyTerms></li>
+      <li><StudyTerms>{t('Predict t = −1. Then try t = −2 and reveal the displacement.', '先预测 t = −1，再试 t = −2 并揭示位移。')}</StudyTerms></li>
       <li>{t('Change t and rotate the view. What remains the same?', '改变 t 并旋转视角，观察什么保持不变。')}</li>
-      <li>{t('Use the classroom check to compare all three components.', '用课堂检查题核对三个分量能否共用同一个参数。')}</li>
+      <li><StudyTerms>{t('Use the classroom check to compare all three components.', '用课堂检查题核对三个分量能否共用同一个参数。')}</StudyTerms></li>
     </ol>
     {classReady && <div className="vl-lesson-actions">{[1,2,-1,-2].map(value =>
       <button type="button" key={value} onClick={() => { presentDialog.current?.close(); predict(value) }}>
@@ -416,7 +417,7 @@ export function VectorLab({ mode, t, onToggleLanguage }: { mode: Mode; t: Transl
   return <div className={presenting ? 'vl vl-presenting' : 'vl'} ref={lab}>
     {presenting ? <>
       <div className="vl-present-header">
-        <div className="vl-present-title"><h1>{t(title[0], title[1])}</h1><span className="vl-phase-label">{t(currentPhase[1], currentPhase[2])}</span></div>
+        <div className="vl-present-title"><h1><StudyTerms english={title[0]}>{t(title[0], title[1])}</StudyTerms></h1><span className="vl-phase-label">{t(currentPhase[1], currentPhase[2])}</span></div>
         <div className="vl-present-equation">
           {scene?.presentationMath && <Formula value={scene.presentationMath} classroom />}
         </div>
@@ -434,19 +435,25 @@ export function VectorLab({ mode, t, onToggleLanguage }: { mode: Mode; t: Transl
         </div>
         <select className="vl-present-scenes" aria-label={t('Vector scene', '向量场景')} value={mode}
           onChange={event => { location.hash = vectorRoute(event.target.value as Mode) }}>
-          {vectorScenes.map(entry => <option value={entry.mode} key={entry.mode}>{t(entry.title[0], entry.title[1])}</option>)}
+          {vectorScenes.map(entry => <option value={entry.mode} key={entry.mode}>{entry.title[0]}</option>)}
         </select>
       </div>
     </> : <>
-      <div className="vl-crumbs"><a href="#math-lab">{t('Math Lab', '数学实验室')}</a><a href="#p3-vectors">{t('P3 · Chapter 9', 'P3 · 第九章')}</a></div>
+      <div className="vl-crumbs">
+        {backHref && <a href={backHref}>{t('← Back to practice', '← 返回练习')}</a>}
+        <a href="#math-lab">{t('Math Lab', '数学实验室')}</a>
+        <a href="#p3-vectors">{t('P3 · Chapter 9', 'P3 · 第九章')}</a>
+      </div>
       <div className="vl-heading">
         <h1 className="practice-title">P3 Vector Lab</h1>
         <button ref={fullscreenButton} className="button" type="button" onClick={toggleFullscreen}>{t('Present', '课堂演示')}</button>
       </div>
-      <nav className="vl-tabs" aria-label={t('Vector scenes', '向量场景')}>{vectorScenes.map(entry =>
-        <a href={vectorRoute(entry.mode)} key={entry.mode} aria-current={entry.mode === mode ? 'page' : undefined}>
-          {t(entry.title[0], entry.title[1])}
-        </a>)}</nav>
+      <nav className="vl-tabs" aria-label={t('Vector scenes', '向量场景')}>
+        <a href={vectorExploreRoute}>{t('Free explorer', '自由探索')}</a>
+        {vectorScenes.map(entry => <a href={vectorRoute(entry.mode)} key={entry.mode} aria-current={entry.mode === mode ? 'page' : undefined}>
+          <StudyTerms passive english={entry.title[0]}>{t(entry.title[0], entry.title[1])}</StudyTerms>
+        </a>)}
+      </nav>
     </>}
     <div className="vl-workspace" hidden={checking}>
         <div className="vl-layout">
@@ -459,7 +466,7 @@ export function VectorLab({ mode, t, onToggleLanguage }: { mode: Mode; t: Transl
               </div>
               <label className="vl-check-toggle" title={t('Show the grid and projections. Click a vector to show or hide its components.', '显示网格和投影线。点选向量即可显示或收起其分量。')}>
                 <input type="checkbox" checked={guides} onChange={event => setGuides(event.target.checked)} />
-                {t('Coordinate guides', '坐标辅助线')}</label>
+                <StudyTerms passive>{t('Coordinate guides', '坐标辅助线')}</StudyTerms></label>
             </div>
             <Suspense fallback={<div className="vector-canvas-fallback vl-canvas-loading" role="status">{t('Loading 3D view…', '正在载入三维视图…')}</div>}>
               <VectorCanvas key={mode} diagram={diagram} highlighted={highlights} guides={guides} view={view} command={command} presentation={presenting}
@@ -481,18 +488,18 @@ export function VectorLab({ mode, t, onToggleLanguage }: { mode: Mode; t: Transl
               <button type="button" onClick={() => camera('reset')}>{t('Reset view', '重置视角')}</button>
               {selectedGuides.map(guide => <button className="vl-component-path" type="button" key={guide.id}
                 aria-pressed={guide.fullPath} onClick={() => selectComponentPath(guide)}>
-                {guide.label} · {t('x → y → z path', 'x → y → z 分量路径')}
+                {guide.label} · <StudyTerms passive>{t('x → y → z path', 'x → y → z 分量路径')}</StudyTerms>
               </button>)}
               {inspectComponents && !selectedGuides.length && <span className="vl-component-hint">
-                {t('Click a vector to show or hide its components.', '点选向量显示或收起它的分量。')}
+                <StudyTerms>{t('Click a vector to show or hide its components.', '点选向量显示或收起它的分量。')}</StudyTerms>
               </span>}
               {selectedGuides.map(guide => guide.axis && guide.components[axes.indexOf(guide.axis)] === 0 &&
-                <span className="vl-component-zero" role="status" key={guide.id}>{t(
-                  `${guide.label} has no movement along ${guide.axis}`, `${guide.label} 的 ${guide.axis} 分量为零`)}</span>)}
+                <span className="vl-component-zero" role="status" key={guide.id}><StudyTerms>{t(
+                  `${guide.label} has no movement along ${guide.axis}`, `${guide.label} 的 ${guide.axis} 分量为零`)}</StudyTerms></span>)}
             </div>
-            {(mode === 'line' || mode === 'relations') && <p className="vl-caption">{t(
+            {(mode === 'line' || mode === 'relations') && <p className="vl-caption"><StudyTerms>{t(
               'The drawn segments extend as infinite lines. Use the calculations to check the geometry.',
-              '图中的线段代表无限延伸的直线。位置关系请以计算结果为准。')}</p>}
+              '图中的线段代表无限延伸的直线。位置关系请以计算结果为准。')}</StudyTerms></p>}
           </section>
           <section className="card vl-controls">
             {!presenting && <div className="vl-controls-title"><h2>{t('Inputs', '输入')}</h2>
@@ -501,9 +508,9 @@ export function VectorLab({ mode, t, onToggleLanguage }: { mode: Mode; t: Transl
             {mode === 'line' ? <>
               <ScalarControl key={resetVersion} symbol="t" field="t" value={draft.fields.t} base={3} t={t} onChange={value => put('t', value)} />
               {!presenting && <>
-                <p className="vl-caption">{t('The slider shows the current viewing interval. The line allows any real parameter t.',
-                  '滑块只表示当前观察区间。直线方程中的参数 t 可以取任意实数。')}</p>
-                <details ref={editor} className="vl-editor"><summary>{t('Edit the line', '修改直线')}</summary>{fields}</details>
+                <p className="vl-caption"><StudyTerms>{t('The slider shows the current viewing interval. The line allows any real parameter t.',
+                  '滑块只表示当前观察区间。直线方程中的参数 t 可以取任意实数。')}</StudyTerms></p>
+                <details ref={editor} className="vl-editor"><summary><StudyTerms passive>{t('Edit the line', '修改直线')}</StudyTerms></summary>{fields}</details>
                 <div className="vl-lesson-actions">
                   {!predicting && <button type="button" onClick={() => predict()}>{t('Predict first', '先预测')}</button>}
                   <button type="button" disabled={!classReady || predicting} onClick={() => setClassState('check')}>
@@ -522,7 +529,7 @@ export function VectorLab({ mode, t, onToggleLanguage }: { mode: Mode; t: Transl
                 {([
                   ['projection','Projection example','投影示例'], ['parallel','Distinct parallel','平行且不同'],
                   ['coincident','Coincident','重合'], ['intersecting','Intersecting','相交'], ['skew','Skew','异面'],
-                ] as const).map(([key,en,zh]) => <button type="button" key={key} onClick={() => chooseExample(key)}>{t(en,zh)}</button>)}</div>}
+                ] as const).map(([key,en,zh]) => <button type="button" key={key} onClick={() => chooseExample(key)}><StudyTerms passive>{t(en,zh)}</StudyTerms></button>)}</div>}
               {(!presenting || mode === 'points') && fields}
               {presenting && mode === 'operations' && <div className="vl-known-vectors">
                 {(['u', 'v'] as const).filter(symbol => symbol === 'u' || draft.op !== 'scale').map(symbol => {
@@ -534,11 +541,11 @@ export function VectorLab({ mode, t, onToggleLanguage }: { mode: Mode; t: Transl
                 <label><input type="checkbox" checked={draft.positions} onChange={event => {
                   const checked = event.target.checked
                   transform(current => ({ ...current, positions: checked }))
-                }} />{t('Show position vectors', '显示位置向量')}</label>
+                }} /><StudyTerms passive>{t('Show position vectors', '显示位置向量')}</StudyTerms></label>
                 <label><input type="checkbox" checked={draft.displacement} onChange={event => {
                   const checked = event.target.checked
                   transform(current => ({ ...current, displacement: checked }))
-                }} />{t('Show displacement vector', '显示位移向量')}</label>
+                }} /><StudyTerms passive>{t('Show displacement vector', '显示位移向量')}</StudyTerms></label>
               </div>}
               {mode === 'operations' && <>
                 <div className="vl-op" role="group" aria-label={t('Operation', '运算')}>
@@ -549,16 +556,16 @@ export function VectorLab({ mode, t, onToggleLanguage }: { mode: Mode; t: Transl
               </>}
               {projectionExample && <>
                 <ScalarControl key={resetVersion} symbol="h" field="h" value={draft.fields.bz} base={5} t={t} onChange={value => put('bz', value)} />
-                <p className="vl-caption">{t('h equals the z-coordinate of B. Compare the xy view with the 3D view.',
-                  'h 是 B 的 z 坐标。试着比较 xy 视角和空间视角。')}</p>
+                <p className="vl-caption"><StudyTerms>{t('h equals the z-coordinate of B. Compare the xy view with the 3D view.',
+                  'h 是 B 的 z 坐标。试着比较 xy 视角和空间视角。')}</StudyTerms></p>
               </>}
             </>}
             <p className={presenting && scene ? 'vl-input-rule' : 'vl-caption'} id="vl-input-range">{inputRule}</p>
             {!scene && <p className="vl-error" role="status">{t('Input pending. Correct the marked fields to apply the changes.', '输入尚未应用。请修正标出的输入框。')}</p>}
             {predicting ? <div className="vl-prediction">
                 <p role="status" className={scene?.status?.tone === 'error' ? 'vl-error' : undefined}>
-                  {scene?.status?.tone === 'error' ? t(scene.status.en, scene.status.zh) :
-                    t(predictionQuestion[mode][0], predictionQuestion[mode][1])}</p>
+                  <StudyTerms>{scene?.status?.tone === 'error' ? t(scene.status.en, scene.status.zh) :
+                    t(predictionQuestion[mode][0], predictionQuestion[mode][1])}</StudyTerms></p>
                 <button type="button" className="button" disabled={!scene || scene.status?.tone === 'error'}
                   onClick={reveal}>{t('Show result', '显示结果')}</button>
               </div>
@@ -600,10 +607,10 @@ export function VectorLab({ mode, t, onToggleLanguage }: { mode: Mode; t: Transl
       </div>
       {panel === 'settings' && <>
         <button type="button" onClick={() => { resetData(); presentDialog.current?.close() }}>{resetLabel}</button>
-        {mode !== 'points' && <details className="vl-editor"><summary>{mode === 'line' ? t('Edit the line', '修改直线') : t('Edit coordinates and vectors', '编辑坐标与向量')}</summary>{fields}</details>}
+        {mode !== 'points' && <details className="vl-editor"><summary><StudyTerms passive>{mode === 'line' ? t('Edit the line', '修改直线') : t('Edit coordinates and vectors', '编辑坐标与向量')}</StudyTerms></summary>{fields}</details>}
         {mode === 'line' && lessonSteps}
-        {mode === 'line' && <p>{t('The slider shows the viewing interval. The line allows any real parameter t.',
-          '滑块只表示观察区间。直线方程的参数 t 可以取任意实数。')}</p>}
+        {mode === 'line' && <p><StudyTerms>{t('The slider shows the viewing interval. The line allows any real parameter t.',
+          '滑块只表示观察区间。直线方程的参数 t 可以取任意实数。')}</StudyTerms></p>}
         <p>{inputRule}</p>
       </>}
       {panel === 'solution' && !concealing && <WorkedRows steps={steps} current={step?.id} classroom t={t}

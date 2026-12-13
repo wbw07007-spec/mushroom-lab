@@ -1,0 +1,234 @@
+main:has(> .vl-explore) {
+  width: min(1500px, calc(100% - 32px));
+  padding-block: clamp(18px, 3vw, 36px);
+}
+
+.vl.vl-explore {
+  max-width: none;
+}
+
+.vl-explore .practice-title {
+  font-size: clamp(2rem, 4vw, 3.4rem);
+}
+
+.vl-explore-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 325px);
+  gap: 16px;
+  align-items: start;
+}
+
+.vl-explore-sidebar {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.vl-position-displacement {
+  margin: 0;
+}
+
+.vl-position-displacement[open] > summary {
+  margin-bottom: .65rem;
+}
+
+.vl-position-displacement h2 {
+  display: inline;
+  font-size: 1.35rem;
+}
+
+.vl-compare-points {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .55rem;
+}
+
+.vl-position-displacement select {
+  display: block;
+  width: 100%;
+  min-height: 2.52rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: .35rem .45rem;
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+}
+
+.vl-compare-actions, .vl-compare-coordinates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem .55rem;
+}
+
+.vl-compare-actions {
+  margin: .6rem 0;
+}
+
+.vl-compare-actions button {
+  font-size: .84rem;
+  padding-inline: .55rem;
+}
+
+.vl-compare-reference {
+  display: block;
+  margin: .65rem 0;
+}
+
+.vl-compare-coordinates {
+  font-size: .88rem;
+  overflow-wrap: anywhere;
+}
+
+.vl-compare-arrows {
+  display: grid;
+  gap: .35rem;
+}
+
+.vl-compare-arrow {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  gap: .3rem .55rem;
+  align-items: center;
+  min-height: 1.9rem;
+}
+
+.vl-compare-arrow label {
+  display: flex;
+  align-items: center;
+  gap: .28rem;
+  font-size: .88rem;
+}
+
+.vl-compare-components {
+  font-size: .82rem;
+  overflow-x: auto;
+  padding-block: .15rem;
+  text-align: end;
+}
+
+.vl-compare-relation {
+  display: grid;
+  gap: .25rem;
+  margin: .65rem 0 0;
+  padding-top: .55rem;
+  border-top: 1px solid var(--line);
+  font-size: .85rem;
+}
+
+.vl-explore-view .vector-canvas {
+  height: clamp(390px, 65dvh, 710px);
+}
+
+.vl-explore-view .vl-caption {
+  margin: .6rem 0 0;
+}
+
+.vl-drag-handle {
+  position: absolute;
+  z-index: 1;
+  width: 34px;
+  height: 34px;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+}
+
+.vl-drag-handle::before {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  border: 2px solid var(--handle-color);
+  background: #fffefa;
+  box-shadow: 0 0 0 2px #fffefa;
+  pointer-events: none;
+}
+
+.vl-drag-handle:active {
+  cursor: grabbing;
+}
+
+.vl-explore-toolbar,
+.vl-explore-actions,
+.vl-explore-drag-target {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem;
+}
+
+.vl-explore-drag-target {
+  margin-top: .6rem;
+}
+
+.vl-explore-list {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  margin: .85rem 0;
+  list-style: none;
+  max-height: 13rem;
+  overflow-y: auto;
+}
+
+.vl-explore-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.9rem;
+  gap: 4px;
+}
+
+.vl-explore-row > button:first-child {
+  text-align: start;
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+}
+
+.vl-explore-row .vl-explore-visibility {
+  padding-inline: .3rem;
+}
+
+.vl-explore-row button[aria-current='true'] {
+  background: #e3eee5;
+  border-color: #54806a;
+}
+
+.vl-explore-swatch {
+  width: .65rem;
+  height: .65rem;
+  border-radius: 50%;
+  flex: none;
+}
+
+.vl-explore-row small {
+  color: var(--quiet);
+  margin-inline-start: auto;
+}
+
+.vl-explore .vl-coordinate-fields input {
+  min-width: 0;
+  width: 100%;
+}
+
+.vl-explore-result {
+  border-top: 1px solid var(--line);
+  margin: .7rem 0;
+  padding: .65rem 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.vl-explore-actions {
+  margin-top: .7rem;
+}
+
+@media (max-width: 860px) {
+  .vl-explore-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vl-explore-view .vector-canvas {
+    height: clamp(290px, 52dvh, 530px);
+  }
+}

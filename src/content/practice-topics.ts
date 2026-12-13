@@ -8,16 +8,24 @@ import { seriesPractice } from './series-practice.ts'
 import { differentiationPractice } from './differentiation-practice.ts'
 import { applicationsPractice } from './applications-practice.ts'
 import { integrationPractice } from './integration-practice.ts'
+import { practiceTopicCatalog } from './practice-topic-catalog.ts'
+import type { PracticeTopicId } from './practice-topic-catalog.ts'
+import type { Exercise } from './questions.ts'
 
-export const practiceTopics = [
-  { id: 'practice', title: [bank.topic, '函数与图像变换'], exercises: bank.exercises },
-  { id: 'quadratics', title: ['Quadratics', '二次函数与方程'], exercises: quadratics },
-  { id: 'functions-companions', title: ['Functions: Exam-style Practice', '函数真题同类练习'], exercises: functionsCompanions },
-  { id: 'coordinate-geometry', title: ['Coordinate Geometry', '坐标几何'], exercises: coordinateGeometry },
-  { id: 'circular-measure', title: ['Circular Measure', '弧度制'], exercises: circularPractice },
-  { id: 'trigonometry', title: ['Trigonometry', '三角函数'], exercises: trigPractice },
-  { id: 'series', title: ['Series', '数列与级数'], exercises: seriesPractice },
-  { id: 'differentiation', title: ['Differentiation', '微分基础'], exercises: differentiationPractice },
-  { id: 'applications-of-differentiation', title: ['Applications of Differentiation', '微分应用'], exercises: applicationsPractice },
-  { id: 'integration', title: ['Integration', '积分'], exercises: integrationPractice },
-].map(topic => ({ ...topic, tasks: topic.exercises.flatMap(exercise => exercise.tasks) }))
+const exercisesByTopic: Record<PracticeTopicId, Exercise[]> = {
+  practice: bank.exercises,
+  quadratics,
+  'functions-companions': functionsCompanions,
+  'coordinate-geometry': coordinateGeometry,
+  'circular-measure': circularPractice,
+  trigonometry: trigPractice,
+  series: seriesPractice,
+  differentiation: differentiationPractice,
+  'applications-of-differentiation': applicationsPractice,
+  integration: integrationPractice,
+}
+
+export const practiceTopics = practiceTopicCatalog.map(({ id, title }) => {
+  const exercises = exercisesByTopic[id]
+  return { id, title, exercises, tasks: exercises.flatMap(exercise => exercise.tasks) }
+})
