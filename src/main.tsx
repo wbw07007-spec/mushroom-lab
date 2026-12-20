@@ -54,7 +54,7 @@ const foundationPractices = {
 const pages = [
   ['home', 'Home', '首页'], ['academy', 'Academy', '课程'],
   ['practice', 'Practice', '练习'], ['math-lab', 'Math Lab', '数学实验室'], ['library', 'Resource Library', '资源库'],
-  ['about', 'About', '学术主页'],
+  ['about', 'About', '关于本站'],
 ]
 const standardRoutes = new Set([...pages.map(([id]) => id), 'teacher', 'past-papers', 'p3', 'p3-vectors'])
 const foundationDirectory = '#foundation/p1'
@@ -173,7 +173,7 @@ function App() {
         </div>
         <LabEntrances t={t} />
       </section>
-      <section className="cards home-links">{[['academy','Academy','课程中心','Choose a course and chapter.','按课程和章节开始学习。'],['library','Resource Library','资源库','Study notes and homework solutions.','查看知识点讲义与作业详解。'],['about','Academic Portfolio','学术主页','Meet Bowen Wei, founder of Mushroom Lab.','了解 Mushroom Lab 创办人 Bowen Wei。']].map(([id,en,cn,desc,cd]) =>
+      <section className="cards home-links">{[['academy','Academy','课程中心','Choose a course and chapter.','按课程和章节开始学习。'],['library','Resource Library','资源库','Study notes and homework solutions.','查看知识点讲义与作业详解。'],['about','About Mushroom Lab','关于本站','How to use the lab for independent study.','了解怎样用 Mushroom Lab 自主学习。']].map(([id,en,cn,desc,cd]) =>
         <a className="card" key={id} href={'#'+id}><h2>{t(en,cn)}</h2><p>{t(desc,cd)}</p><span aria-hidden="true">↗</span></a>)}</section>
     </>}
     {page === 'academy' && <div className="academy">
@@ -272,7 +272,22 @@ function App() {
         <FunctionRevisionNotes t={t} />
       </Suspense>
     </div>}
-    {page === 'about' && <><p className="eyebrow">{t('Academic Portfolio','学术主页')}</p><h1>Bowen Wei</h1><article className="card reading"><h2>{t('Education','教育背景')}</h2><p>University of Manchester · Mathematics with Financial Mathematics</p><h2>{t('Teaching & curriculum','教学与课程开发')}</h2><p>{t('International mathematics teaching, curriculum development and mathematics teaching leadership.', '国际课程数学教学、课程开发与数学教研管理。')}</p></article></>}
+    {page === 'about' && <section className="reading">
+      <p className="eyebrow">{t('About', '关于本站')}</p>
+      <h1 className="practice-title">Mushroom Lab</h1>
+      <p>{t('Explore Mathematics Differently.', '蘑菇数学实验室')}</p>
+      <article className="card">
+        <h2>{t('Study one idea at a time', '一次学懂一个知识点')}</h2>
+        <p>{t('Choose a topic in Academy. Read a worked example, then try a question on your own. Tap or hover over an underlined term for its Chinese meaning.',
+          '在课程中心选择知识点。先看例题，再独立作答。悬停或点按带虚线的英文术语，可以查看中文释义。')}</p>
+        <p>{t('In Math Lab, change a value and see what moves on the graph. Predict the result before you try it.',
+          '在数学实验室里，先预测改变一个数值会怎样影响图形，再动手验证。')}</p>
+        <div className="actions">
+          <a className="button" href="#academy">{t('Academy', '课程中心')} →</a>
+          <a href="#math-lab">{t('Math Lab', '数学实验室')} →</a>
+        </div>
+      </article>
+    </section>}
     {practiceTopic && <div hidden={!!origin}><Suspense fallback={<p role="status">{t('Loading practice…', '正在载入练习…')}</p>}>
       <LegacyPractice topicId={practiceTopic.id} t={t} />
     </Suspense></div>}
