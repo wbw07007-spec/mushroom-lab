@@ -4,6 +4,7 @@ import { practiceGraphHref } from '../function-lab/practice-graphs'
 import { grade, parseNumericResponse } from '../grading'
 import { MathText, type MathVocabulary } from '../MathText'
 import { StudyTerms } from '../StudyTerms'
+import { homeworkHref, homeworkSolutions } from '../content/homework-solutions'
 import { StudyTools, VectorExample } from '../StudyTools'
 import { SignGraph } from '../SignGraph'
 import { gradeExact, gradeExpression, gradeIntervals, gradeLine, gradeRange, gradeSet } from './answer-grading'
@@ -45,12 +46,6 @@ const p3NotesBySection: Partial<Record<string, number>> = {
   'vector-equation-of-a-line': 56,
   'differential-equation-models': 62,
   'argand-diagram-modulus-and-argument': 65,
-}
-const homeworkByChapter: Partial<Record<FoundationChapter['number'], string>> = {
-  1: 'p1-01-quadratics.pdf',
-  2: 'p1-02-functions.pdf#page=4',
-  3: 'p1-03-coordinate-geometry.pdf',
-  9: 'p1-09-integration.pdf',
 }
 const movedQuestions: Record<string, string> = {
   'p1-foundation-6-binomial-term-count': 'p1-foundation-6-binomial-first-three-terms',
@@ -145,7 +140,7 @@ function ChapterResources({ chapter, section, course, t }: {
   const sectionPage = course === 'p3' && section ? p3NotesBySection[section.id] : undefined
   const notesPage = sectionPage ?? chapterPage
   const notes = course === 'p1' ? 'p1-chapters-1-9.pdf' : 'p3-chapters-1-11.pdf'
-  const homework = course === 'p1' ? homeworkByChapter[chapter.number] : chapter.number === 8 ? 'p3-08-further-calculus.pdf' : undefined
+  const homework = homeworkSolutions[course].find(item => item.chapter === chapter.number)
   const label = sectionPage ? t('Section resources', '本节资料') : t('Chapter resources', '本章资料')
   return <nav className="foundation-resources" aria-label={label}>
     <strong>{label}</strong>
@@ -153,9 +148,9 @@ function ChapterResources({ chapter, section, course, t }: {
       target="_blank" rel="noopener">
       {t('Study notes (PDF)', '知识点讲义（PDF）')}
     </a>
-    {homework && <a href={`${import.meta.env.BASE_URL}homework-solutions/${homework}`}
+    {homework && <a href={homeworkHref(homework)}
       target="_blank" rel="noopener">
-      {t('Homework worked solutions (PDF)', '作业详解（PDF）')}
+      {homework.selected ? t('Selected homework solutions (PDF)', '作业选题详解（PDF）') : t('Homework worked solutions (PDF)', '作业详解（PDF）')}
     </a>}
     {!section && <StudyTools course={course} chapter={chapter.number} t={t} />}
     {course === 'p3' && chapter.number === 9 && <a href="#p3-vectors"><StudyTerms passive>{t('Vector demonstrations', '向量课堂演示')}</StudyTerms></a>}

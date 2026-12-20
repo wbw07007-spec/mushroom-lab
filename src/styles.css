@@ -42,8 +42,31 @@ main{padding:clamp(30px,6vw,76px) 0;min-height:70vh}h1,h2{font-family:Georgia,'S
 
 .study-notes{grid-template-columns:repeat(2,minmax(0,1fr));margin-block:20px}
 .study-notes li+li{margin-top:.3em}
-.homework-solutions h3{margin:0;font-size:1.15rem}
-.homework-solutions ul{margin-bottom:0;padding-inline-start:1.25em}
+.library-heading,.homework-solutions h3{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.library-heading h2,.homework-solutions h3{margin:0}
+.library-heading button{color:var(--ink);font-weight:600}
+#homework-solutions{scroll-margin-block-start:1rem;margin-top:2rem}
+.homework-solutions{align-items:start}
+.homework-solutions h3{font-size:1.22rem}
+.homework-solutions ul{margin:12px 0 0;padding:0;list-style:none}
+.homework-solutions li,.homework-solutions li+li{margin:0;border-top:1px solid var(--line)}
+.homework-solutions a{display:grid;grid-template-columns:4rem minmax(0,1fr) auto;align-items:center;gap:10px;min-height:53px;text-decoration:none;padding:10px 0;line-height:1.4}
+.homework-solutions a:is(:hover,:focus-visible){background:#f3f5ec}
+.homework-solutions a>span:first-child{font-size:.9rem;color:var(--quiet);font-variant-numeric:tabular-nums}
+.homework-solutions a>span:nth-child(2){font-weight:600;overflow-wrap:anywhere}
+.homework-solutions small{color:var(--quiet);font-size:.82rem;font-weight:450}
+.homework-solutions span>small{display:block;color:var(--accent)}
+.function-notes{border:1px solid var(--line);border-radius:12px;padding:0 18px;background:var(--card)}
+.function-notes summary{line-height:1.5;font-weight:650;padding:13px 0}
+.function-notes section{position:relative;border-top:1px solid var(--line)}
+.function-notes .actions{margin-bottom:16px}
+@media(max-width:950px){.homework-solutions{grid-template-columns:1fr}}
+@media(max-width:520px){
+  .homework-solutions .card{padding:15px}
+  .homework-solutions a{grid-template-columns:3.4rem minmax(0,1fr) auto;gap:6px}
+  .homework-solutions a>span:first-child{font-size:.82rem}
+  .homework-solutions small{font-size:.76rem}
+}
 @media(max-width:750px){.study-notes{grid-template-columns:1fr}}
 
 .exercise-picker{display:grid;gap:5px;margin-top:12px}

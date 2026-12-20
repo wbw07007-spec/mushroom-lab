@@ -6,6 +6,7 @@ import mushroomMark from './mushroom-mark.svg'
 import { LabCard, LabEntrances } from './LabEntrances'
 import { StudyLanguage, StudyTerms } from './StudyTerms'
 import { studySubject } from './content/study-terms'
+import { homeworkHref, homeworkSolutions } from './content/homework-solutions'
 import { practiceTopicCatalog } from './content/practice-topic-catalog'
 import { foundationCourseForRoute, readLastFoundationQuestion } from './foundation/learning-navigation'
 import { isP1LearningRoute, p1StudyHome } from './foundation/p1-learning-routes'
@@ -23,7 +24,6 @@ const MotionPractice = lazy(() => import('./mechanics/MotionPractice').then(modu
 
 const LegacyPractice = lazy(() => import('./LegacyPractice').then(module => ({ default: module.LegacyPractice })))
 const TeacherPractice = lazy(() => import('./TeacherPractice').then(module => ({ default: module.TeacherPractice })))
-const FunctionRevisionNotes = lazy(() => import('./FunctionRevisionNotes').then(module => ({ default: module.FunctionRevisionNotes })))
 
 const loadFoundationBank = {
   p1: async () => {
@@ -78,18 +78,6 @@ const studyNotes = [
     ['Geometry', '几何'], ['Mensuration', '度量'], ['Trigonometry', '三角学'],
     ['Transformations and vectors', '变换与向量'], ['Probability', '概率'], ['Statistics', '统计'],
   ].map(([en, cn], index) => ['ig0580-' + String(index + 1).padStart(2, '0') + '.pdf', en, cn] as const) },
-] as const
-
-const homeworkSolutions = [
-  { course: '9709 · P1', files: [
-    ['p1-01-quadratics.pdf', 'Chapter 1 · Quadratics', '第 1 章 · 二次式'],
-    ['p1-02-functions.pdf', 'Chapter 2 · Functions', '第 2 章 · 函数'],
-    ['p1-03-coordinate-geometry.pdf', 'Chapter 3 · Coordinate Geometry', '第 3 章 · 坐标几何'],
-    ['p1-09-integration.pdf', 'Chapter 9 · Integration · Selected questions', '第 9 章 · 积分 · 选题详解'],
-  ] },
-  { course: '9709 · P3', files: [
-    ['p3-08-further-calculus.pdf', 'Chapter 8 · Further Calculus', '第 8 章 · 进阶微积分'],
-  ] },
 ] as const
 
 type Navigation = { page: string; origin?: { page: string; scroll: number }; restoreScroll?: number }
@@ -255,6 +243,16 @@ function App() {
     {exploringVectors && <Suspense fallback={<p role="status">{t('Loading Vector Lab…', '正在载入向量实验室…')}</p>}><VectorExplore t={t} backHref={backHref} /></Suspense>}
     {studyPage === 'library' && <div hidden={!!origin}>
       <h1>{t('Resource Library','教学资源库')}</h1>
+      <div className="library-heading">
+        <h2>{t('Study Notes', '知识点讲义')}</h2>
+        <button onClick={() => {
+          const heading = document.getElementById('homework-solutions')
+          heading?.focus({ preventScroll: true })
+          heading?.scrollIntoView({ block: 'start' })
+        }}>
+          {t('Jump to homework solutions', '跳到作业详解')} ↓
+        </button>
+      </div>
       <section className="cards study-notes" aria-label={t('Downloadable study notes', '可下载知识点整理')}>
         {studyNotes.map(notes => <article className="card" key={notes.course}>
           <h2>{notes.course}</h2>
@@ -268,20 +266,23 @@ function App() {
         </article>)}
       </section>
       <section aria-labelledby="homework-solutions">
-        <h2 id="homework-solutions">{t('Homework Worked Solutions', 'Homework 作业详解')}</h2>
-        <p className="muted">{t('Use the question numbers to follow along with your homework.', '请按题号对照手头的 Homework。')}</p>
+        <h2 id="homework-solutions" tabIndex={-1}>{t('Homework Worked Solutions', 'Homework 作业详解')}</h2>
+        <p className="muted">{t('Open a chapter PDF and match the exercise and question numbers to your homework.', '打开对应章节的 PDF，按练习编号和题号查找解答。')}</p>
         <div className="cards study-notes homework-solutions">
-          {homeworkSolutions.map(({course, files}) => <article className="card" key={course}>
-            <h3>{course}</h3>
-            <ul>{files.map(([filename, en, cn]) => <li key={filename}>
-              <a href={import.meta.env.BASE_URL + 'homework-solutions/' + filename}><StudyTerms passive>{t(en, cn)}</StudyTerms> (PDF)</a>
+          {Object.entries(homeworkSolutions).map(([course, files]) => <article className="card" key={course}>
+            <h3>9709 · {course.toUpperCase()} <small>{t(files.length+' PDFs', files.length+' 份 PDF')}</small></h3>
+            <ul>{files.map(solution => <li key={solution.file}>
+              <a href={homeworkHref(solution)} target="_blank" rel="noopener">
+                <span>{t('Ch. '+solution.chapter, '第 '+solution.chapter+' 章')}</span>
+                <span><StudyTerms passive english={solution.title[0]}>{t(...solution.title)}</StudyTerms>
+                  {solution.selected && <small>{t('Selected questions', '选题详解')}</small>}
+                </span>
+                <small>{t(solution.pages+' pages', solution.pages+' 页')} ↗</small>
+              </a>
             </li>)}</ul>
           </article>)}
         </div>
       </section>
-      <Suspense fallback={<p role="status">{t('Loading revision notes…', '正在载入复习笔记…')}</p>}>
-        <FunctionRevisionNotes t={t} />
-      </Suspense>
     </div>}
     {page === 'about' && <section className="reading">
       <p className="eyebrow">{t('About', '关于本站')}</p>

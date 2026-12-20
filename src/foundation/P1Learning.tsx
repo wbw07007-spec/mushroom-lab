@@ -3,6 +3,7 @@ import { MathText } from '../MathText'
 import { StudyTerms } from '../StudyTerms'
 import { lessonGraphHref } from '../function-lab/practice-graphs'
 import { GraphLink } from '../StudyTools'
+import { FunctionRevisionNotes } from '../FunctionRevisionNotes'
 import { PracticeFigure } from './PracticeFigure'
 import type { P1LearningGroup, P1Lesson } from './p1-learning-types'
 import { p1ChapterHref, p1LessonHref, p1StudyHome } from './p1-learning-routes'
@@ -143,6 +144,7 @@ export function P1Learning({ chapter, groups, lessonId, exerciseId, practiceRevi
             {t('Try the chapter check', '试做本章小测')} →
           </a>}
         </section>
+        {number === 2 && <FunctionRevisionNotes t={t} />}
         <div className="p1-learning-directory">
           {groups.map(group => <section className="card p1-learning-group" key={group.title[0]}>
             <h2><StudyTerms>{t(...group.title)}</StudyTerms></h2>
