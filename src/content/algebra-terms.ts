@@ -358,4 +358,5 @@ export const algebraTerms: Readonly<Record<string, string>> = {
   '模与辐角': 'modulus and argument',
   '辐角': 'argument',
   '主辐角': 'principal argument',
+  '轨迹': 'locus', '射线': 'ray', '共轭根': 'conjugate roots', '单位圆': 'unit circle',
 }

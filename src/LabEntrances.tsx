@@ -46,30 +46,62 @@ function VectorPreview() {
   </svg>
 }
 
+function ArgandPreview() {
+  return <svg viewBox="0 0 220 180" fill="none" aria-hidden="true">
+    <g stroke="#80572e" strokeWidth=".7" opacity=".22">
+      {Array.from({ length: 9 }, (_, i) => <path key={i} d={`M${14 + 24 * i} 4v172`} />)}
+      {Array.from({ length: 7 }, (_, i) => <path key={i} d={`M4 ${8 + 24 * i}h212`} />)}
+    </g>
+    <circle cx="110" cy="80" r="60" fill="#dd7d32" fillOpacity=".16" stroke="#a7461e" strokeWidth="2.7" strokeDasharray="6 4" />
+    <path d="M4 104H212l-6 -3m6 3 -6 3M86 176V6l-3 6m3 -6 3 6" stroke="currentColor" strokeWidth="1.5" />
+    <path d="M110 80L142 56" stroke="#1b6754" strokeWidth="3" />
+    <circle cx="110" cy="80" r="4" fill="currentColor" />
+    <circle cx="142" cy="56" r="5" fill="#1b6754" />
+    <g fill="currentColor" fontFamily="Georgia,serif" fontSize="17">
+      <text x="190" y="96">Re</text><text x="58" y="18">Im</text>
+      <text x="146" y="47" fontStyle="italic" fontSize="20">z</text>
+    </g>
+  </svg>
+}
+
+const labTools = {
+  graph: {
+    href: '#function-lab', Preview: GraphPreview, term: 'Cartesian plane', name: ['Function Graphs', '平面坐标系'],
+    description: ['Plot functions and explore transformations.', '绘制函数，比较图像变换前后的关系。'],
+  },
+  vector: {
+    href: vectorExploreRoute, Preview: VectorPreview, term: '3D vectors', name: ['3D Vectors', '三维向量'],
+    description: ['Move points, vectors and lines in space.', '移动点、向量与直线，观察空间关系。'],
+  },
+  argand: {
+    href: '#argand-lab', Preview: ArgandPreview, term: 'Argand diagram', name: ['Argand diagram', '复平面'],
+    description: ['Drag a point to explore complex roots and loci.', '拖动复数对应的点，观察方程的根与轨迹。'],
+  },
+} as const
+
 export function LabCard({ tool, t, compact = false }: {
-  tool: 'graph' | 'vector'
+  tool: keyof typeof labTools
   t: Translate
   compact?: boolean
 }) {
-  const graph = tool === 'graph'
-  const name = graph ? t('Function Graphs', '平面坐标系') : t('3D Vectors', '三维向量')
-  const description = graph
-    ? t('Plot functions and explore transformations.', '绘制函数，比较图像变换前后的关系。')
-    : t('Move points, vectors and lines in space.', '移动点、向量与直线，观察空间关系。')
-  return <a href={graph ? '#function-lab' : vectorExploreRoute}
+  const { href, Preview, term, name, description } = labTools[tool]
+  const Title = compact ? 'strong' : 'h2'
+  return <a href={href}
     className={`lab-entry lab-entry-${tool}${compact ? ' lab-entry-compact' : ''}`}>
-    {graph ? <GraphPreview /> : <VectorPreview />}
+    <Preview />
     <div>
-      {compact ? <strong><StudyTerms passive english={graph ? 'Cartesian plane' : '3D vectors'}>{name}</StudyTerms></strong> : <h2><StudyTerms passive english={graph ? 'Cartesian plane' : '3D vectors'}>{name}</StudyTerms></h2>}
-      {!compact && <p><StudyTerms passive>{description}</StudyTerms></p>}
+      {compact && tool === 'argand' && <small>{t('Chapter 11', '第十一章')}</small>}
+      <Title><StudyTerms passive english={term}>{t(name[0], name[1])}</StudyTerms></Title>
+      {!compact && <p><StudyTerms passive>{t(description[0], description[1])}</StudyTerms></p>}
     </div>
     <span aria-hidden="true">→</span>
   </a>
 }
 
-export function LabEntrances({ t }: { t: Translate }) {
+export function LabEntrances({ t, includeArgand = false }: { t: Translate; includeArgand?: boolean }) {
   return <section className="lab-entries" aria-label={t('Math Lab', '数学实验室')}>
     <LabCard tool="graph" t={t} />
     <LabCard tool="vector" t={t} />
+    {includeArgand && <LabCard tool="argand" t={t} />}
   </section>
 }

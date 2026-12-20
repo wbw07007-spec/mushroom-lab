@@ -14,6 +14,14 @@ export function GraphLink({ t }: { t: Translate }) {
 
 export function StudyTools({ course, chapter, t }: { course: string; chapter: number; t: Translate }) {
   if (course === 'p1' && [1, 2, 3, 5, 7, 8, 9].includes(chapter)) return <GraphLink t={t} />
+  if (course === 'p3' && chapter === 11) return <a className="study-tool" href="#argand-lab">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+      <path d="M2 17H22M7 22V2M7 17L16 8" />
+      <circle cx="13" cy="11" r="8" />
+      <circle cx="16" cy="8" r="1.5" fill="currentColor" />
+    </svg>
+    <StudyTerms passive>{t('Argand diagram', '复平面')}</StudyTerms>
+  </a>
   if (course !== 'p3' || chapter !== 9) return null
 
   return <a className="study-tool" href={vectorExploreRoute}>

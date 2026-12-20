@@ -11,7 +11,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "docs:p1-foundation": "node scripts/generate-p1-foundation-coverage.mjs --write",
-    "test": "node --test src/grading.test.mjs src/teacher-drafts.test.mjs src/content/*.test.mjs src/vector-lab/*.test.mjs src/function-lab/*.test.mjs src/foundation/*.test.mjs src/mechanics/*.test.mjs"
+    "test": "node --test src/grading.test.mjs src/teacher-drafts.test.mjs src/content/*.test.mjs src/vector-lab/*.test.mjs src/function-lab/*.test.mjs src/argand-lab/*.test.mjs src/foundation/*.test.mjs src/mechanics/*.test.mjs"
   },
   "dependencies": {
     "katex": "0.16.22",

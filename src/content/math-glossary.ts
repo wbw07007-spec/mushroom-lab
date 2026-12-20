@@ -130,6 +130,13 @@ export const p3Glossary: Record<string, string> = {
   'conjugate': '共轭。对复数而言，实部保持原值，虚部变为相反数。',
   'principal argument': '主辐角。从正实轴转到复数对应射线的角，取题目约定范围内的代表值。',
   'argand diagram': '复平面。横轴表示实部，纵轴表示虚部。',
+  'locus': '轨迹。所有满足条件的点组成的集合，也可能是一片区域。',
+  'loci': '轨迹（复数形式）。每个条件表示一个点集。',
+  'ray': '射线。辐角方程中起点处的辐角无定义，起点不取。',
+  'argument': '辐角。从正实轴方向量起，逆时针为正。',
+  'conjugate roots': '共轭根。实系数多项式的非实根成共轭对出现。',
+  'real axis': '实轴。复平面中虚部为零的水平轴。',
+  'imaginary axis': '虚轴。复平面中实部为零的竖直轴。',
   'initial condition': '初始条件。题目给出的变量取值可用于确定积分常数。',
   'implicit differentiation': '隐函数求导。把 y 视为 x 的函数，对含 y 的项求导时用链式法则。',
 }

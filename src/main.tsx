@@ -18,6 +18,7 @@ import { isMechanicsRoute } from './mechanics/m1-routes'
 const VectorLab = lazy(() => import('./vector-lab/VectorLab').then(module => ({ default: module.VectorLab })))
 const VectorExplore = lazy(() => import('./vector-lab/VectorExplore').then(module => ({ default: module.VectorExplore })))
 const FunctionLab = lazy(() => import('./function-lab/FunctionLab').then(module => ({ default: module.FunctionLab })))
+const ArgandLab = lazy(() => import('./argand-lab/ArgandLab').then(module => ({ default: module.ArgandLab })))
 const MotionPractice = lazy(() => import('./mechanics/MotionPractice').then(module => ({ default: module.MotionPractice })))
 
 const LegacyPractice = lazy(() => import('./LegacyPractice').then(module => ({ default: module.LegacyPractice })))
@@ -100,10 +101,11 @@ function useNavigation() {
     function navigate() {
       const page = location.hash.slice(1) || 'home'
       const scroll = window.scrollY
-      const lab = page === 'function-lab' || getPracticeGraph(page) || vectorMode(page) || isVectorExplore(page)
+      const lab = page === 'argand-lab' || page === 'function-lab' || getPracticeGraph(page) || vectorMode(page) || isVectorExplore(page)
       setView(previous => {
         const study = foundationCourseForRoute(previous.page) || isP1LearningRoute(previous.page) ||
-          previous.page === 'library' || practiceTopicCatalog.some(topic => topic.id === previous.page)
+          previous.page === 'library' || practiceTopicCatalog.some(topic => topic.id === previous.page) ||
+          (page === 'argand-lab' && (previous.page === 'academy' || previous.page === 'p3'))
         const origin = study ? { page: previous.page, scroll } : previous.origin
         return { page, origin: lab ? origin : undefined, restoreScroll: previous.origin?.page === page ? previous.origin.scroll : 0 }
       })
@@ -126,6 +128,7 @@ function App() {
   const exploringVectors = isVectorExplore(page)
   const practiceGraph = getPracticeGraph(page)
   const drawingFunctions = page === 'function-lab' || Boolean(practiceGraph)
+  const drawingComplex = page === 'argand-lab'
   const motionPage = isMechanicsRoute(page)
   const learningPage = isP1LearningRoute(page)
   const foundationRoute = foundationCourseForRoute(studyPage) || isP1LearningRoute(studyPage) ? studyPage : undefined
@@ -134,11 +137,11 @@ function App() {
   const lastQuestion = page === 'home' ? readLastFoundationQuestion() : null
   const lastP3Question = page === 'p3' ? readLastFoundationQuestion('p3') : null
   const knownRoute = standardRoutes.has(page) || practiceTopic || foundationRoute ||
-    labMode || exploringVectors || drawingFunctions || motionPage
+    labMode || exploringVectors || drawingFunctions || drawingComplex || motionPage
   const practiceHome = motionPage ? '#m1'
     : foundationCourse === 'ig0580' ? ig0580FoundationDirectory
     : foundationCourse === 's1' ? s1FoundationDirectory
-    : foundationCourse === 'p3' || page === 'p3' || page === 'p3-vectors' ? p3FoundationDirectory : foundationDirectory
+    : foundationCourse === 'p3' || page === 'p3' || page === 'p3-vectors' || drawingComplex ? p3FoundationDirectory : foundationDirectory
   const [zh, setZh] = useState(() => new URLSearchParams(window.location.search).get('lang') === 'zh')
   const t = (en: string, cn: string) => zh ? cn : en
   useEffect(() => { document.documentElement.lang = zh ? 'zh-CN' : 'en' }, [zh])
@@ -149,7 +152,7 @@ function App() {
       <nav aria-label={t('Main navigation', '主导航')}>{pages.map(([id,en,cn]) =>
         <a key={id} href={id === 'practice' ? practiceHome : '#' + id}
           aria-current={page === id || (id === 'practice' && !origin && (practiceTopic || (foundationRoute && !learningPage) || motionPage)) ? 'page' :
-          (id === 'math-lab' && (labMode || exploringVectors || drawingFunctions)) ||
+          (id === 'math-lab' && (labMode || exploringVectors || drawingFunctions || drawingComplex)) ||
           (id === 'academy' && (learningPage || page === 'p3' || page === 'p3-vectors')) ? 'location' : undefined}>{t(en,cn)}</a>)}</nav>
       <button className="language" onClick={() => setZh(!zh)} lang={zh ? 'en' : 'zh-CN'}>{zh ? 'English' : '中文'}</button>
     </div></header>
@@ -200,6 +203,7 @@ function App() {
           <p className="eyebrow">9709 · P3</p><h2>Pure Mathematics 3</h2>
           <LabCard tool="vector" t={t} compact />
           <a href="#p3-vectors"><StudyTerms passive>{t('Chapter 9 · Vector demonstrations', '第九章 · 向量课堂演示')}</StudyTerms></a>
+          <a href="#argand-lab"><StudyTerms passive>{t('Chapter 11 · Argand diagram', '第十一章 · 复平面')}</StudyTerms></a>
           <a href={p3FoundationDirectory}>{t('Foundation Practice · Chapters 1–11', '基础练习 · 第 1–11 章')}</a>
           <a href="#p3">{t('P3 course page', 'P3 课程页')} →</a>
         </article>
@@ -220,12 +224,13 @@ function App() {
     {page === 'p3' && <>
       <p><a href="#academy">{t('Academy', '课程中心')}</a></p><h1 className="practice-title">Pure Mathematics 3</h1>
       {lastP3Question && <p><a href={lastP3Question.href}>{t('Continue P3 practice', '继续 P3 练习')}</a> · <StudyTerms>{t(...lastP3Question.question)}</StudyTerms></p>}
-      <div className="cards">
+      <div className="cards p3-course-links">
         <a className="card" href={p3FoundationDirectory}><h2>{t('Foundation Practice', '基础练习')}</h2>
           <p>{t('Practise by chapter and skill.', '按章节和知识点练习。')}</p></a>
         <a className="card" href="#p3-vectors"><h2><StudyTerms passive>{t('Chapter 9 · Vectors', '第九章 · 向量')}</StudyTerms></h2>
           <p>{t('Explore the four classroom demonstrations.', '查看四个课堂演示场景。')}</p></a>
         <LabCard tool="vector" t={t} compact />
+        <LabCard tool="argand" t={t} compact />
       </div>
     </>}
     {page === 'p3-vectors' && <>
@@ -238,8 +243,11 @@ function App() {
     </>}
     {page === 'math-lab' && <>
       <h1 className="practice-title">{t('Math Lab', '数学实验室')}</h1>
-      <LabEntrances t={t} />
+      <LabEntrances t={t} includeArgand />
     </>}
+    {drawingComplex && <Suspense fallback={<p role="status">{t('Loading the Argand diagram…', '正在载入复平面…')}</p>}>
+      <ArgandLab t={t} backHref={backHref} />
+    </Suspense>}
     {drawingFunctions && <Suspense fallback={<p role="status">{t('Loading function graphs…', '正在载入函数绘图…')}</p>}>
       <FunctionLab key={practiceGraph?.questionId ?? 'free'} t={t} practice={practiceGraph} backHref={backHref} />
     </Suspense>}
@@ -254,6 +262,9 @@ function App() {
             <a href={import.meta.env.BASE_URL + 'study-notes/' + filename}><StudyTerms passive>{t(en, cn)}</StudyTerms> (PDF)</a>
           </li>)}</ul>
           {'practiceHref' in notes && <a href={notes.practiceHref}>{t('Go to practice', '进入练习')} →</a>}
+          {notes.practiceHref === p3FoundationDirectory && <div className="study-links">
+            <a href="#argand-lab"><StudyTerms passive>{t('Chapter 11 · Argand diagram', '第十一章 · 复平面')}</StudyTerms> →</a>
+          </div>}
         </article>)}
       </section>
       <section aria-labelledby="homework-solutions">
