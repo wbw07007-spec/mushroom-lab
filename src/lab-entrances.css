@@ -37,6 +37,25 @@ main:has(> .hero, > .academy) { padding-block: clamp(2rem, 4vw, 3.5rem); }
 .hero > div > p.hero-resume:not(.eyebrow) { margin-bottom: 0; font-size: .87rem; }
 .hero .actions { gap: .45rem 1.2rem; }
 .hero .actions a { display: inline-flex; min-height: 44px; align-items: center; }
+.p1-classroom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  text-decoration: none;
+}
+.hero .p1-classroom, .foundation-practice .p1-classroom {
+  max-width: 100%;
+  width: fit-content;
+  padding: .6rem .95rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: .75rem;
+}
+.hero .p1-classroom { margin-top: 1rem; }
+.p1-classroom small { display: block; color: var(--quiet); font-size: .85rem; }
+.p1-classroom [aria-hidden] { color: var(--accent); font-size: 1.2rem; }
+.p1-classroom:hover strong, .p1-classroom:focus-visible strong { text-decoration: underline; }
 .lab-entries { display: grid; gap: 1rem; }
 @media (min-width: 751px) {
   .cards.p3-course-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }

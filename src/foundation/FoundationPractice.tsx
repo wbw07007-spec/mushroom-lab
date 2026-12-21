@@ -4,6 +4,7 @@ import { practiceGraphHref } from '../function-lab/practice-graphs'
 import { grade, parseNumericResponse } from '../grading'
 import { MathText, type MathVocabulary } from '../MathText'
 import { StudyTerms } from '../StudyTerms'
+import { P1ClassroomLink } from '../P1ClassroomLink'
 import { homeworkHref, homeworkSolutions } from '../content/homework-solutions'
 import { StudyTools, VectorExample } from '../StudyTools'
 import { SignGraph } from '../SignGraph'
@@ -595,8 +596,11 @@ export function FoundationPractice({ course, chapters, checks = [], learningGrou
     </div>
     {reviewDirectory && review && <PracticeReview review={review} questionHref={questionHref} t={t} />}
     {course === 'p1' && (!chapterNumber || (chapter && !section)) &&
-      <p className="actions"><a href={chapter ? p1ChapterHref(chapter.number) : p1StudyHome}>
-        {chapter ? t('Learn this chapter by skill', '按知识点自学本章') : t('P1 self-study · Chapters 1–9', 'P1 自学 · 第 1–9 章')} →</a></p>}
+      <div className="actions">
+        <a href={chapter ? p1ChapterHref(chapter.number) : p1StudyHome}>
+          {chapter ? t('Learn this chapter by skill', '按知识点自学本章') : t('P1 self-study · Chapters 1–9', 'P1 自学 · 第 1–9 章')} →</a>
+        {!chapterNumber && <P1ClassroomLink t={t} />}
+      </div>}
     {chapter && !section && <ChapterResources chapter={chapter} course={course} t={t} />}
     {chapter && <ProgressSummary questions={section?.questions ?? chapter.sections.flatMap(item => item.questions)}
       progress={progress} t={t} />}

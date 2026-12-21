@@ -4,6 +4,7 @@ import 'katex/dist/katex.min.css'
 import './styles.css'
 import mushroomMark from './mushroom-mark.svg'
 import { LabCard, LabEntrances } from './LabEntrances'
+import { P1ClassroomLink } from './P1ClassroomLink'
 import { StudyLanguage, StudyTerms } from './StudyTerms'
 import { studySubject } from './content/study-terms'
 import { homeworkHref, homeworkSolutions } from './content/homework-solutions'
@@ -154,13 +155,14 @@ function App() {
           '从一个知识点开始，学例题、做练习，用图像验证想法。适用于 Cambridge IGCSE 和 A Level 数学。')}</StudyTerms></p>
         <div className="actions">
           <a className="button" href={lastQuestion?.href ?? foundationDirectory}>
-            {lastQuestion ? t('Continue P1 practice', '继续 P1 练习') : t('Start P1 practice', '开始 P1 练习')} →
+            {lastQuestion ? t('Continue P1 practice', '继续 P1 练习') : t('P1 basics · 9 chapters', 'P1 基础练习 · 9 章')} →
           </a>
           <a href={p1StudyHome}>{t('P1 self-study', 'P1 自学')}</a>
           {lastQuestion ? <a href={foundationDirectory}>{t('Choose a chapter', '选择章节')}</a>
             : <a href="#academy">{t('Browse courses', '浏览课程')}</a>}
         </div>
         {lastQuestion && <p className="hero-resume"><StudyTerms>{t(...lastQuestion.chapter)}</StudyTerms> · <StudyTerms>{t(...lastQuestion.section)}</StudyTerms> · <StudyTerms>{t(...lastQuestion.question)}</StudyTerms></p>}
+        <P1ClassroomLink t={t} />
         </div>
         <LabEntrances t={t} />
       </section>
@@ -178,6 +180,7 @@ function App() {
           <LabCard tool="graph" t={t} compact />
           <a href={p1StudyHome}>{t('Self-study · Chapters 1–9', '按知识点自学 · 第 1–9 章')}</a>
           <a href={foundationDirectory}>{t('Foundation Practice · Chapters 1–9', '基础练习 · 第 1–9 章')}</a>
+          <P1ClassroomLink t={t} />
           <details>
             <summary>{t('More practice by topic', '更多分专题练习')}</summary>
             <ul>
