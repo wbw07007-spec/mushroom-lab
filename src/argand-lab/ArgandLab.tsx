@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from 'react'
+import { memo, useState, type ReactNode } from 'react'
 import { MathText } from '../MathText'
 import { StudyTerms } from '../StudyTerms'
 import { Explanation } from './Explanation'
 import { Plot } from './Plot'
+import { useArgandScreen } from './useArgandScreen'
 import {
   add, direction, editable, hasProbe, initial, label, names, operations, p, probe, rayDirection,
   scale, sections, type Key, type Mode, type Operation, type Point, type State, type T,
@@ -12,8 +13,15 @@ import { formula, readout } from './readout'
 import './argand.css'
 
 type Props = { s: State; t: T; update: (values: Partial<State>) => void }
-function MathLine({ value }: { value: string }) {
+const MathLine = memo(function MathLine({ value }: { value: string }) {
   return <span className="ag-expression"><MathText value={'$'+value+'$'} /></span>
+})
+
+function ScreenIcon({ exit = false }: { exit?: boolean }) {
+  return <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d={exit ? 'M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6' : 'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6'} />
+  </svg>
 }
 function Coordinate({ value, name, onChange, t }: {
   value: number; name: string; onChange: (next: number)=>void; t: T
@@ -39,14 +47,20 @@ function Coordinate({ value, name, onChange, t }: {
     {error && <small role="alert">{t('−30 to 30, up to 2 decimals', '−30 到 30，最多两位小数')}</small>}
   </span>
 }
-function Controls({ s,t,update }: Props) {
+function Controls({ s,t,update,full }: Props & { full:boolean }) {
   const { mode } = s
   function slider(key: 'radius'|'angle'|'constant'|'linear'|'real', title:string, name:string, min:number,max:number,step:number) {
-    return <label className="ag-slider">
+    return <div className="ag-slider">
       <span>{title}<MathLine value={name+'='+(key==='angle'?pi(s.angle):fmt(s[key]))}/></span>
-      <input type="range" min={min} max={max} step={step} value={s[key]} aria-label={title}
-        aria-valuetext={fmt(s[key])+(key==='angle'?'°':'')} onChange={e=>update({[key]:Number(e.currentTarget.value)})}/>
-    </label>
+      <div className="ag-track">
+        {full && <button aria-label={t('Decrease ', '减小')+title} disabled={s[key]<=min}
+          onClick={()=>update({[key]:s[key]-step})}>−</button>}
+        <input type="range" min={min} max={max} step={step} value={s[key]} aria-label={title}
+          aria-valuetext={fmt(s[key])+(key==='angle'?'°':'')} onChange={e=>update({[key]:Number(e.currentTarget.value)})}/>
+        {full && <button aria-label={t('Increase ', '增大')+title} disabled={s[key]>=max}
+          onClick={()=>update({[key]:s[key]+step})}>+</button>}
+      </div>
+    </div>
   }
   const toggle = (key: 'arc'|'lower'|'edge'|'bounds'|'reverse', text:ReactNode) =>
     <label className="ag-check"><input type="checkbox" checked={s[key]} onChange={e=>update({[key]:e.target.checked})}/>{text}</label>
@@ -117,7 +131,9 @@ function Result({s,t}:{s:State;t:T}) {
   </div>
 }
 
-export function ArgandLab({t,backHref}:{t:T;backHref?:string}) {
+export function ArgandLab({t,backHref,onToggleLanguage}:{t:T;backHref?:string;onToggleLanguage:()=>void}) {
+  const { lab,button,full,enter,leave,canExpand } = useArgandScreen()
+  const [reading,setReading] = useState(false)
   const [mode,select] = useState<Mode>('circle')
   const [scenes,save] = useState<Partial<Record<Mode,State>>>({})
   const [reveal,shade] = useState(true)
@@ -130,13 +146,19 @@ export function ArgandLab({t,backHref}:{t:T;backHref?:string}) {
     if (next===mode) return
     if (mode!=='number') (section===sections[1] ? rememberEquation : rememberLocus)(mode)
     select(next)
+    setReading(false)
     shade(true)
   }
   const reset = ()=>{ update(initial(mode)); shade(true) }
   const move = (key:Key,q:Point) => update({[key]:q})
   const canShade = mode==='sector' || ((mode==='circle'||mode==='bisector') && s.relation!=='=')
   const pages = mode==='number'?'273–282':section===sections[1]?'283–288':'288–296'
-  return <div className="argand">
+  const reason = <div className="ag-reason">
+    <div className="ag-top">{!full && <h2>{t('Reading the diagram','看图理解')}</h2>}
+      <small>{mode==='cube'?t('Textbook extension','教材补充'):'9709 · §3.9'} · {section.name[0]} · pp. {pages}</small></div>
+    <div className="ag-steps"><Explanation s={s} t={t}/></div>
+  </div>
+  return <div ref={lab} className={'argand'+(full?' ag-full':'')}>
     <div className="ag-crumb">
       <a href={backHref ?? '#math-lab'}>← {backHref?t('Back','返回'):t('Math Lab','数学实验室')}</a>
       <span>P3</span><span>{t('Chapter 11 · Complex numbers','第 11 章 · Complex numbers')}</span>
@@ -150,10 +172,22 @@ export function ArgandLab({t,backHref}:{t:T;backHref?:string}) {
           <StudyTerms passive english={group.name[1]}>{t(group.name[1],group.name[2])}</StudyTerms>
         </button>)}
       </div>
+      <div className="ag-screen-actions">
+        {full && <button onClick={onToggleLanguage}>{t('中文','English')}</button>}
+        {canExpand && <button className="ag-screen-button button" onClick={enter}>
+          <ScreenIcon/>{t('Fullscreen','全屏')}</button>}
+        <button ref={button} className={'ag-screen-button'+(canExpand?'':' button')} onClick={()=>{
+          setReading(false)
+          if (full) leave()
+          else void enter()
+        }}>
+          <ScreenIcon exit={full}/>{canExpand?t('Exit board','退出大屏'):full?t('Exit fullscreen','退出全屏'):t('Fullscreen','全屏')}
+        </button>
+      </div>
     </div>
     <div className="ag-sub">
       {mode==='number' ? (Object.keys(operations) as Operation[]).map(op=>
-        <button key={op} aria-pressed={op===s.operation} onClick={()=>update({operation:op})}>{t(...operations[op])}</button>) :
+        <button key={op} aria-pressed={op===s.operation} onClick={()=>{update({operation:op});setReading(false)}}>{t(...operations[op])}</button>) :
         section.modes.map(m=><button key={m} aria-pressed={m===mode} onClick={()=>change(m)}>{t(...names[m])}</button>)}
     </div>
     <div className="ag-space">
@@ -163,25 +197,27 @@ export function ArgandLab({t,backHref}:{t:T;backHref?:string}) {
           {canShade && <button className="ag-shade" aria-pressed={reveal} onClick={()=>shade(!reveal)}>
             <i/>{reveal?t('Hide shading','隐藏阴影'):t('Show shading','显示阴影')}</button>}
         </div>
-        <Plot key={mode} s={s} t={t} move={move} reveal={reveal}/>
+        <Plot key={mode} s={s} t={t} move={move} reveal={reveal} full={full}/>
         <Result s={s} t={t}/>
       </div>
       <div className="ag-tools">
-        <div className="ag-top"><h2>{t(...(mode==='number'?operations[s.operation]:names[mode]))}</h2>
-          <button onClick={reset}>↺ {t('Reset','重置')}</button>
+        <div className="ag-top">
+          {full ? <div className="ag-switch">
+            <button aria-pressed={!reading} onClick={()=>setReading(false)}>{t('Controls','操作')}</button>
+            <button aria-pressed={reading} onClick={()=>setReading(true)}>{t('Explanation','看图理解')}</button>
+          </div> : <h2>{t(...(mode==='number'?operations[s.operation]:names[mode]))}</h2>}
+          <button className="ag-reset" onClick={reset}>↺ {t('Reset','重置')}</button>
         </div>
-        <p className="ag-hint">{editable(s).length?
-          t('Drag a coloured point or edit its coordinates.', '拖动带光圈的点，或直接修改坐标。'):
-          t('Move the slider and watch the roots.', '移动滑块，观察根的位置。')}</p>
-        <Controls s={s} t={t} update={update}/>
-        <TryIt s={s} t={t} update={update}/>
+        {full && reading ? reason : <>
+          <p className="ag-hint">{editable(s).length?
+            t('Drag a coloured point or edit its coordinates.', '拖动带光圈的点，或直接修改坐标。'):
+            t('Move the slider and watch the roots.', '移动滑块，观察根的位置。')}</p>
+          <Controls s={s} t={t} update={update} full={full}/>
+          <TryIt s={s} t={t} update={update}/>
+        </>}
       </div>
     </div>
-    <div className="ag-reason">
-      <div className="ag-top"><h2>{t('Reading the diagram','看图理解')}</h2>
-        <small>{mode==='cube'?t('Textbook extension','教材补充'):'9709 · \u00a73.9'} · {section.name[0]} · pp. {pages}</small></div>
-      <div className="ag-steps"><Explanation s={s} t={t}/></div>
-    </div>
+    {!full && reason}
     <div className="ag-links">
       <a href={import.meta.env.BASE_URL+'study-notes/p3-chapters-1-11.pdf#page='+(mode==='number'?65:section===sections[1]?67:mode==='sector'?69:68)} target="_blank" rel="noreferrer">{t('Chapter 11 notes','第 11 章讲义')} ↗</a>
       <a href="#foundation/p3/11">{t('Practise complex numbers','第 11 章练习')} →</a>

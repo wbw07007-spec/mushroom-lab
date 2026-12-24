@@ -237,7 +237,7 @@ function App() {
       <LabEntrances t={t} includeArgand />
     </>}
     {drawingComplex && <Suspense fallback={<p role="status">{t('Loading the Argand diagram…', '正在载入复平面…')}</p>}>
-      <ArgandLab t={t} backHref={backHref} />
+      <ArgandLab t={t} backHref={backHref} onToggleLanguage={() => setZh(value => !value)} />
     </Suspense>}
     {drawingFunctions && <Suspense fallback={<p role="status">{t('Loading function graphs…', '正在载入函数绘图…')}</p>}>
       <FunctionLab key={practiceGraph?.questionId ?? 'free'} t={t} practice={practiceGraph} backHref={backHref} />

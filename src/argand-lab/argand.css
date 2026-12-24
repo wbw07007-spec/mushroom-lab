@@ -111,3 +111,130 @@ main:has(> .argand){padding-block:26px 46px}
   .ag-steps{gap:14px;margin-top:12px}
   .ag-links{font-size:.9rem}
 }
+
+/* Keep the entry visible beside the title, even when the section tabs wrap. */
+.ag-heading h1{margin-right:auto}
+.ag-screen-actions,.ag-screen-button,.ag-switch,.ag-track{display:flex;align-items:center;gap:8px}
+.ag-screen-actions button{min-height:46px;padding:8px 14px;font-weight:600;line-height:1.25;white-space:nowrap}
+.ag-track input{min-width:0;flex:1}
+.argand :is(button,.ag-check){touch-action:manipulation}
+.argand .ag-slider input{touch-action:none}
+@media(max-width:1080px){
+  .ag-heading .ag-tabs{order:3;width:100%}
+  .ag-tabs button{flex:1}
+}
+@media(max-width:650px){
+  .ag-heading h1{font-size:clamp(1.4rem,6.7vw,2rem)}
+  .ag-screen-actions button{padding:8px 10px}
+}
+
+/* Use the same layout in the browser's top layer and in embedded whiteboard browsers. */
+html.ag-screen-active,html.ag-screen-active body{overflow:hidden;overscroll-behavior:none}
+html.ag-screen-active #root>:is(header,footer){visibility:hidden}
+.ag-full{
+  position:fixed;inset:0;z-index:100;
+  width:100%;height:100%;max-width:none;max-height:none;
+  display:grid;grid-template-rows:auto auto minmax(0,1fr);
+  padding:12px 18px 16px;gap:10px;
+  background:var(--paper);color:var(--ink);overscroll-behavior:contain;
+  --tap:clamp(46px,5vh,58px);
+}
+.ag-full .ag-crumb,.ag-full .ag-links{display:none}
+.ag-full .ag-heading,.ag-full .ag-sub{margin:0}
+.ag-full .ag-heading h1{font-size:clamp(1.6rem,2.25vw,2.4rem);margin:0}
+.ag-full .ag-sub{gap:8px}
+.ag-full :is(.ag-sub,.ag-tabs,.ag-try,.ag-relations,.ag-screen-actions,.ag-switch) button,
+.ag-full :is(.ag-reset,.ag-shade,.ag-row input,.ag-check){
+  min-height:var(--tap);font-size:clamp(1rem,1.1vw,1.22rem)
+}
+.ag-full .ag-tabs button{padding:7px 14px}
+.ag-full .ag-sub button{padding:7px 21px}
+.ag-full .ag-space{min-height:0;gap:14px;grid-template-columns:minmax(0,1fr) clamp(372px,30vw,510px)}
+.ag-full .ag-stage{min-height:0}
+.ag-full .ag-bar,.ag-full .ag-result{padding:9px 20px;min-height:64px;flex-shrink:0}
+.ag-full .ag-formula{font-size:clamp(1.25rem,1.86vw,2rem)}
+.ag-full .ag-result{font-size:clamp(1.1rem,1.4vw,1.55rem)}
+.ag-full .ag-result strong{font-size:1em}
+.ag-full .ag-plot{
+  min-height:0;height:0;flex:1 1 0;touch-action:none;
+  -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent
+}
+.ag-full .ag-name{font-size:25px}
+.ag-full .ag-grid text{font-size:17px}
+.ag-full .ag-axis text{font-size:19px}
+.ag-full .ag-tools{
+  display:flex;min-height:0;overflow:auto;overscroll-behavior:contain;align-items:stretch;
+  padding:0 18px 16px;gap:clamp(10px,1.45vh,20px);font-size:clamp(1rem,1.15vw,1.25rem)
+}
+.ag-full .ag-tools>*{flex-shrink:0}
+.ag-full .ag-tools>.ag-top{
+  position:sticky;top:0;z-index:3;padding-block:10px;border-bottom:1px solid var(--line);background:var(--card)
+}
+.ag-full .ag-tools .ag-hint{margin:0;font-size:.95em}
+.ag-switch{gap:4px}
+.ag-full .ag-switch button{padding:7px 12px;font-weight:600}
+.ag-switch button[aria-pressed=true]{background:var(--mint);color:var(--ink)}
+.ag-full .ag-relations button{font-size:1.65rem}
+.ag-full .ag-tools .ag-try{padding-top:12px}
+.ag-full .ag-try strong{width:100%;font-size:.9em}
+.ag-full .ag-try button{flex:1 0 auto}
+.ag-full .ag-slider{gap:3px;font-size:1em}
+.ag-full .ag-track{gap:14px}
+.ag-full .ag-track button{
+  flex:0 0 var(--tap);height:var(--tap);padding:0;
+  font-size:1.65rem;line-height:1;background:var(--mint);border-color:#ccdfd4
+}
+.ag-track button:disabled{opacity:.45;cursor:default}
+.ag-full .ag-track input{appearance:none;height:var(--tap);background:linear-gradient(#adc9bc,#adc9bc) center/100% 6px no-repeat}
+.ag-full .ag-track input::-webkit-slider-thumb{
+  appearance:none;width:30px;height:30px;border:3px solid white;box-shadow:0 0 0 1px var(--green);background:var(--green);border-radius:50%
+}
+.ag-full .ag-track input::-moz-range-thumb{width:26px;height:26px;border:3px solid white;background:var(--green);border-radius:50%}
+.ag-full .ag-check{gap:9px}
+.ag-full .ag-check input{width:23px;height:23px;flex-shrink:0}
+.ag-full .ag-label{font-size:.9em}
+.ag-full .ag-row input{font-size:1.16em;font-variant-numeric:tabular-nums}
+.ag-full .ag-reason{padding:0 0 36px;margin:0;border:none}
+.ag-full .ag-tools .ag-steps{grid-template-columns:minmax(0,1fr);margin-top:12px}
+.ag-full .ag-steps p:first-child{font-size:1.04em}
+.ag-full .ag-steps p+p{color:var(--ink)}
+@media(min-width:901px) and (max-height:810px){
+  .ag-full{padding:7px 12px 10px;gap:7px;--tap:44px}
+  .ag-full .ag-tools{gap:8px;padding:0 14px 12px}
+  .ag-full .ag-tools>.ag-top,.ag-full .ag-tools .ag-try{padding-top:7px}
+  .ag-full .ag-tools>.ag-top{padding-bottom:7px}
+  .ag-full .ag-try strong{display:none}
+  .ag-full .ag-bar,.ag-full .ag-result{padding-block:6px;min-height:58px}
+}
+@media(min-width:901px) and (max-width:1250px){
+  .ag-full .ag-heading .ag-tabs{width:auto;order:0}
+  .ag-full .ag-heading h1{display:none}
+  .ag-full .ag-tabs button{flex:auto}
+  .ag-full .ag-space{grid-template-columns:minmax(0,1fr) 350px;gap:10px}
+  .ag-full .ag-formula{font-size:1.18rem}
+  .ag-full .ag-bar,.ag-full .ag-result{padding-inline:12px;gap:4px 14px}
+}
+@media(max-width:900px),(max-height:520px){
+  .ag-full{display:block;padding:0 12px 14px;overflow:auto;--tap:44px}
+  .ag-full .ag-heading{background:var(--paper);padding-block:7px;gap:7px}
+  .ag-full .ag-sub{gap:5px;margin-bottom:8px}
+  .ag-full .ag-sub button{padding:6px 12px}
+  .ag-full .ag-space{grid-template-columns:1fr;gap:10px}
+  .ag-full .ag-plot{height:clamp(250px,46vh,560px);flex:none}
+  .ag-full .ag-tools{overflow:visible}
+  .ag-full .ag-tools>.ag-top{position:static}
+  .ag-full .ag-bar,.ag-full .ag-result{padding:8px 12px;gap:5px 10px;min-height:52px}
+}
+@media(max-width:650px){
+  .ag-full .ag-heading h1{display:none}
+  .ag-full .ag-screen-actions{width:100%;justify-content:space-between;gap:4px}
+  .ag-full .ag-tabs button{font-size:.82rem;padding:5px 2px}
+  .ag-full .ag-tabs{padding:3px}
+  .ag-full .ag-sub button{font-size:.9rem;min-height:42px;flex:auto;padding-inline:9px}
+  .ag-full .ag-formula{font-size:1.04rem}
+  .ag-full .ag-result{font-size:.96rem}
+  .ag-full .ag-tools{padding-inline:10px}
+  .ag-full .ag-switch button{padding:5px 8px}
+  .ag-full .ag-grid text{font-size:14px}
+  .ag-full .ag-name{font-size:21px}
+}
